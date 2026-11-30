@@ -2,14 +2,33 @@ function FindProxyForURL(url, host) {
     host = host.toLowerCase();
 
     var FILTER_ENABLED = true;
+    var BLOCK_LOCAL_CODE = true;
     if (!FILTER_ENABLED) {
         return "DIRECT";
     }
 
-    if (isPlainHostName(host) ||
+    // Allow reCAPTCHA script even on google.com without allowing Google search
+    if ((host === "www.google.com" || host === "google.com") && url.indexOf("/recaptcha") >= 0) {
+        return "DIRECT";
+    }
+
+    function hasExactPort(u, h, p) {
+        var schemeEnd = u.indexOf("://");
+        if (schemeEnd < 0) return false;
+        var prefix = h + ":" + p;
+        if (u.substring(schemeEnd + 3, schemeEnd + 3 + prefix.length) !== prefix) return false;
+        var after = u.charAt(schemeEnd + 3 + prefix.length);
+        return after === "" || after === "/" || after === "?" || after === "#";
+    }
+
+    var isLocalOrLan = (
+        isPlainHostName(host) ||
         shExpMatch(host, "*.local") ||
         shExpMatch(host, "localhost") ||
         shExpMatch(host, "127.*") ||
+        host === "0.0.0.0" ||
+        host === "::1" ||
+        host === "[::1]" ||
         shExpMatch(host, "10.*") ||
         shExpMatch(host, "192.168.*") ||
         shExpMatch(host, "172.16.*") ||
@@ -18,13 +37,24 @@ function FindProxyForURL(url, host) {
         shExpMatch(host, "172.19.*") ||
         shExpMatch(host, "172.2*.*") ||
         shExpMatch(host, "172.30.*") ||
-        shExpMatch(host, "172.31.*")) {
-        return "DIRECT";
-    }
+        shExpMatch(host, "172.31.*")
+    );
 
-    // Allow reCAPTCHA script even on google.com without allowing Google search
-    if ((host === "www.google.com" || host === "google.com") && url.indexOf("/recaptcha") >= 0) {
-        return "DIRECT";
+    if (isLocalOrLan) {
+        var lowerUrl = url.toLowerCase();
+        // Always allow SchoolFilter local PAC & block-info server
+        if ((host === "127.0.0.1" || host === "localhost") &&
+            (hasExactPort(lowerUrl, host, "9999") || hasExactPort(lowerUrl, host, "9998"))) {
+            return "DIRECT";
+        }
+        // Always preserve Veyon LAN communication ports
+        if (hasExactPort(lowerUrl, host, "11100") || hasExactPort(lowerUrl, host, "11400")) {
+            return "DIRECT";
+        }
+        // Only bypass arbitrary local/LAN web servers when local-code blocking is OFF
+        if (!BLOCK_LOCAL_CODE) {
+            return "DIRECT";
+        }
     }
 
     var whitelist = [

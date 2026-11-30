@@ -45,9 +45,13 @@ Write-Host "====================================================" -ForegroundCol
 Write-Host " Building SchoolFilter Controller & Installer" -ForegroundColor Cyan
 Write-Host "====================================================" -ForegroundColor Cyan
 
-# Step 1: Compile SchoolFilterCtl.exe (Native WinINet + Sinkhole Controller)
+# Step 1: Compile SchoolFilterCtl.exe (Native WinINet + Sinkhole + UIA Local-Code Controller)
 $CtlSource = Join-Path $SrcDir "SchoolFilterCtl.cs"
 $CtlExe = Join-Path $SrcDir "SchoolFilterCtl.exe"
+$FrameworkDir = Split-Path $FoundCsc -Parent
+$WpfDir = Join-Path $FrameworkDir "WPF"
+$UiaClientDll = Join-Path $WpfDir "UIAutomationClient.dll"
+$UiaTypesDll = Join-Path $WpfDir "UIAutomationTypes.dll"
 Write-Host "[1/2] Compiling native controller (SchoolFilterCtl.exe)..." -ForegroundColor Yellow
 
 $CtlArgs = @(
@@ -55,7 +59,7 @@ $CtlArgs = @(
     "/optimize+",
     "/platform:anycpu",
     "/out:$CtlExe",
-    "/reference:System.Windows.Forms.dll,System.Drawing.dll,System.dll,System.Core.dll",
+    "/reference:System.Windows.Forms.dll,System.Drawing.dll,System.dll,System.Core.dll,System.Management.dll,$UiaClientDll,$UiaTypesDll",
     "$CtlSource"
 )
 & "$FoundCsc" $CtlArgs

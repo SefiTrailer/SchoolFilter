@@ -869,6 +869,141 @@
             color: var(--text-main) !important;
         }
 
+        /* ====== LOCAL CODE / HTML BLOCKING TOGGLE BAR ====== */
+        .local-code-policy-bar {
+            flex-basis: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 12px;
+            margin-top: 2px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            z-index: 1;
+        }
+
+        .local-code-policy-bar.is-active {
+            background: rgba(255, 59, 48, 0.06);
+            border-color: rgba(255, 59, 48, 0.22);
+        }
+
+        .local-code-policy-bar.is-off {
+            background: rgba(88, 86, 214, 0.06);
+            border-color: rgba(88, 86, 214, 0.22);
+        }
+
+        .local-code-policy-bar.is-standby {
+            opacity: 0.78;
+        }
+
+        .local-code-policy-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .local-code-policy-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        .local-code-policy-desc {
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.35;
+        }
+
+        .local-code-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 1.5px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+
+        .local-code-pill.active {
+            background: rgba(255, 59, 48, 0.14);
+            color: var(--danger-dark);
+            border: 1px solid rgba(255, 59, 48, 0.28);
+        }
+
+        .local-code-pill.off {
+            background: rgba(88, 86, 214, 0.12);
+            color: var(--indigo);
+            border: 1px solid rgba(88, 86, 214, 0.26);
+        }
+
+        .local-code-pill.standby {
+            background: var(--surface-muted);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .local-code-switch-wrap {
+            display: inline-flex;
+            align-items: center;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        input[type="checkbox"][switch] {
+            accent-color: var(--danger, #ff3b30);
+            margin: 0;
+            cursor: pointer;
+        }
+
+        input[type="checkbox"][switch]:focus-visible {
+            outline: 3px solid var(--primary, #007aff);
+            outline-offset: 3px;
+        }
+
+        input[type="checkbox"][switch].sf-switch-fallback {
+            appearance: none;
+            -webkit-appearance: none;
+            position: relative;
+            width: 44px;
+            height: 24px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            flex-shrink: 0;
+            direction: ltr;
+        }
+
+        input[type="checkbox"][switch].sf-switch-fallback::before {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            transition: transform 0.2s ease;
+        }
+
+        input[type="checkbox"][switch].sf-switch-fallback:checked {
+            background: var(--danger, #ff3b30);
+            border-color: var(--danger, #ff3b30);
+        }
+
+        input[type="checkbox"][switch].sf-switch-fallback:checked::before {
+            transform: translateX(20px);
+        }
+
         /* Workspace Lower Split (Computers + Whitelist side-by-side) */
         .workspace-split {
             flex: 1;
@@ -1881,6 +2016,19 @@
                 display: none !important;
             }
 
+            #dashboard[data-mobile-view="control"] .local-code-policy-bar {
+                padding: 7px 10px;
+                gap: 8px;
+            }
+
+            #dashboard[data-mobile-view="control"] .local-code-policy-title {
+                font-size: 11.5px;
+            }
+
+            #dashboard[data-mobile-view="control"] .local-code-policy-desc {
+                display: none;
+            }
+
             /* Mobile Quick Sections on Main Control Tab (Zero Page Scroll) */
             .mobile-quick-card {
                 background: var(--card-bg);
@@ -2198,7 +2346,7 @@
             </div>
 
             <div class="header-toolbar">
-                <a href="dist/SchoolFilter_Setup.exe?v=3.6.2" download="SchoolFilter_Setup.exe" class="btn-download-header">
+                <a href="dist/SchoolFilter_Setup.exe?v=3.7.0" download="SchoolFilter_Setup.exe" class="btn-download-header">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span>הורד תוכנת התקנה</span>
                 </a>
@@ -2251,7 +2399,7 @@
                         <div style="font-size: 12.5px; font-weight: 700; color: var(--primary);">📥 התקנה על מחשב תלמיד</div>
                         <div style="font-size: 11px; color: var(--text-secondary);">קוד חדר ברירת מחדל: <code>yeshiva-lab</code></div>
                     </div>
-                    <a href="dist/SchoolFilter_Setup.exe?v=3.6.2" download="SchoolFilter_Setup.exe" class="btn btn-outline btn-sm" style="border-color: var(--primary-border); color: var(--primary); text-decoration: none; font-weight: 600;">
+                    <a href="dist/SchoolFilter_Setup.exe?v=3.7.0" download="SchoolFilter_Setup.exe" class="btn btn-outline btn-sm" style="border-color: var(--primary-border); color: var(--primary); text-decoration: none; font-weight: 600;">
                         הורד תוכנה
                     </a>
                 </div>
@@ -2344,6 +2492,21 @@
                                 👁️ תצוגת מסך תלמיד
                             </button>
                         </div>
+
+                        <div id="localCodePolicyBar" class="local-code-policy-bar is-active">
+                            <div class="local-code-policy-info">
+                                <label for="toggleBlockLocalCode" class="local-code-policy-title">
+                                    <span>🛡️ חסימת קוד לוקאלי ומשחקי HTML מקומיים</span>
+                                    <span id="localCodeStatePill" class="local-code-pill active">מופעל</span>
+                                </label>
+                                <div id="localCodePolicyDesc" class="local-code-policy-desc">
+                                    חוסם קבצי HTML/HTA מקומיים (file://), קוד data:/javascript:, שרתים מקומיים (localhost), ותוכנות/משחקים מדיסק-און-קי או הורדות
+                                </div>
+                            </div>
+                            <label class="local-code-switch-wrap" title="הפעל או כבה חסימת הרצת קוד לוקאלי בחדר זה">
+                                <input id="toggleBlockLocalCode" type="checkbox" switch checked onchange="toggleRoomBlockLocalCode(this.checked)">
+                            </label>
+                        </div>
                     </div>
 
                     <!-- 📱 כרטיסי גישה מהירה בנייד במסך הראשי (החלפת פרופיל כיתה + פתיחת מחשב בודד בלחיצה) -->
@@ -2384,7 +2547,7 @@
                                     </div>
                                     <select id="pcFilterVersion" class="pc-version-select" onchange="setComputerVersionFilter(this.value)" title="סנן לפי גרסת תוכנה">
                                         <option value="all">📦 כל הגרסאות</option>
-                                        <option value="latest">⭐ מעודכן (v3.6+)</option>
+                                        <option value="latest">⭐ מעודכן (v3.7+)</option>
                                         <option value="outdated">⚠️ דורש עדכון</option>
                                     </select>
                                     <button class="btn btn-outline btn-sm" onclick="refreshRoomComputers()" title="רענן רשימת מחשבים">
@@ -2401,6 +2564,9 @@
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                     <button class="btn btn-outline btn-sm" style="border-color: var(--primary-border); color: var(--primary);" onclick="triggerRemoteRoomCommand('update')">
                                         🔄 עדכון תוכנה מרחוק
+                                    </button>
+                                    <button class="btn btn-primary btn-sm" onclick="triggerRemoteUpdateAllRooms()" title="שלח פקודת עדכון אוטומטי לכל החדרים והמחשבים (כולל מחשבים כבויים שיתעדכנו בהדלקה הבאה)">
+                                        🚀 עדכן את כל החדרים
                                     </button>
                                     <button class="btn btn-danger btn-sm" onclick="triggerRemoteRoomCommand('uninstall')">
                                         🗑️ הסרה מרחוק
@@ -3123,6 +3289,7 @@
                         institutionId: (doc && doc.institutionId) || 'yeshiva',
                         institutionName: (doc && doc.institutionName) || 'הישיבה שלנו',
                         filterEnabled: doc && typeof doc.filterEnabled === 'boolean' ? doc.filterEnabled : true,
+                        blockLocalCode: doc && typeof doc.blockLocalCode === 'boolean' ? doc.blockLocalCode : true,
                         computerOverrides: normalizedOverrides,
                         whitelist: (doc && Array.isArray(doc.whitelist) && doc.whitelist.length > 0) ? doc.whitelist : [...coreSites],
                         remoteCommand: (doc && doc.remoteCommand) || 'none',
@@ -3283,6 +3450,7 @@
                             <span class="room-tab-code">${escapeHtml(r.roomId)}</span>
                             <span style="color: var(--primary); font-weight: 600;">💻 ${roomComputersCount}</span>
                             <span>🌐 ${CountBaseDomains(r.whitelist)} אתרים</span>
+                            ${r.filterEnabled && r.blockLocalCode === false ? `<span style="color: var(--indigo); font-weight: 700;" title="הרצת HTML וקוד מקומי מותרת כעת בחדר זה">⚡ קוד מקומי מותר</span>` : ''}
                         </div>
                     </div>
                 `;
@@ -3374,6 +3542,41 @@
                 if (btnOpen) btnOpen.classList.add('btn-mode-active-ring');
                 if (btnLock) btnLock.classList.remove('btn-mode-active-ring');
                 if (mobileOrb) mobileOrb.textContent = '🔓';
+            }
+
+            // Sync per-room local code / HTML blocking toggle
+            const blockLocalEnabled = room.blockLocalCode !== false;
+            const localSwitch = document.getElementById('toggleBlockLocalCode');
+            const localBar = document.getElementById('localCodePolicyBar');
+            const localPill = document.getElementById('localCodeStatePill');
+            const localDesc = document.getElementById('localCodePolicyDesc');
+            if (localSwitch) {
+                localSwitch.checked = blockLocalEnabled;
+                if (localSwitch.getAttribute('role') === 'switch') {
+                    localSwitch.setAttribute('aria-checked', String(blockLocalEnabled));
+                }
+            }
+            if (localBar && localPill && localDesc) {
+                localBar.classList.remove('is-active', 'is-off', 'is-standby');
+                localPill.classList.remove('active', 'off', 'standby');
+                if (!room.filterEnabled) {
+                    localBar.classList.add('is-standby');
+                    localPill.classList.add('standby');
+                    localPill.textContent = blockLocalEnabled ? 'מוכן לשיעור' : 'כבוי';
+                    localDesc.textContent = blockLocalEnabled
+                        ? 'ייכנס לפעולה אוטומטית ברגע שהחדר יינעל למצב שיעור (חוסם HTML מקומי, localhost, HTA ו-USB).'
+                        : 'כבוי — גם במצב שיעור תתאפשר הרצת קבצי HTML ושרתים מקומיים בחדר זה.';
+                } else if (blockLocalEnabled) {
+                    localBar.classList.add('is-active');
+                    localPill.classList.add('active');
+                    localPill.textContent = 'מופעל';
+                    localDesc.textContent = 'חוסם קבצי HTML/HTA מקומיים (file://), קוד data:/javascript:, שרתים מקומיים (localhost), ותוכנות/משחקים מדיסק-און-קי או הורדות.';
+                } else {
+                    localBar.classList.add('is-off');
+                    localPill.classList.add('off');
+                    localPill.textContent = 'כבוי (קוד מקומי מותר)';
+                    localDesc.textContent = 'מותר להריץ קבצי HTML ושרתים מקומיים בחדר זה (מתאים לשיעורי תכנות), בעוד אתרים לא מורשים ומשחקים ממשיכים להיחסם.';
+                }
             }
 
             // Update Mobile Quick Stats tiles & Floating Dock labels
@@ -3474,7 +3677,7 @@
 
                 const isUnsynced = isOnlineNow && (isLocked !== expectedLocked);
                 const verRaw = (c.version || '').trim();
-                const isLatestVer = verRaw === '3.6' || verRaw.startsWith('3.6');
+                const isLatestVer = verRaw === '3.7' || verRaw.startsWith('3.7');
 
                 if (isLatestVer) updatedVerCount++;
                 if (isOnlineNow) {
@@ -3503,7 +3706,7 @@
                 const distinctVersions = [...new Set(roomComputers.map(c => (c.version || '').trim()).filter(Boolean))].sort().reverse();
                 let opts = `
                     <option value="all">📦 כל הגרסאות (${roomComputers.length})</option>
-                    <option value="latest">⭐ מעודכן v3.6+ (${updatedVerCount})</option>
+                    <option value="latest">⭐ מעודכן v3.7+ (${updatedVerCount})</option>
                 `;
                 const outdatedCount = roomComputers.length - updatedVerCount;
                 if (outdatedCount > 0) {
@@ -3671,7 +3874,7 @@
                     ${overrideSummaryPill}
                     ${syncPill}
                     <button type="button" onclick="setComputerVersionFilter('${updatedVerCount < roomComputers.length ? 'outdated' : 'all'}')" style="background:var(--primary-soft);color:var(--primary);border:1px solid rgba(0,122,255,0.25);padding:2px 9px;border-radius:999px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;margin-right:auto;" title="לחץ לסינון מחשבים לפי גרסה">
-                        📦 v3.6+: ${updatedVerCount}/${roomComputers.length} ${updatedVerCount < roomComputers.length ? `(${roomComputers.length - updatedVerCount} לעדכון ⚠️)` : '✓'}
+                        📦 v3.7+: ${updatedVerCount}/${roomComputers.length} ${updatedVerCount < roomComputers.length ? `(${roomComputers.length - updatedVerCount} לעדכון ⚠️)` : '✓'}
                     </button>
                 `;
             }
@@ -4067,7 +4270,9 @@
             if (!room) return;
             room.filterEnabled = enableBlock;
             room.computerOverrides = {};
-            room.remoteCommand = 'none';
+            if (room.remoteCommand === 'uninstall') {
+                room.remoteCommand = 'none';
+            }
             renderActiveRoomPanel();
             renderRoomsGrid();
             try {
@@ -4077,6 +4282,22 @@
                     : `🔓 האינטרנט ב-${room.name} נפתח לגלישה חופשית (כל המחשבים)!`);
             } catch (e) {
                 alert('שגיאה בעדכון מצב החדר בענן: ' + e.message);
+            }
+        }
+
+        async function toggleRoomBlockLocalCode(enableBlockLocal) {
+            const room = getCurrentRoom();
+            if (!room) return;
+            room.blockLocalCode = Boolean(enableBlockLocal);
+            renderActiveRoomPanel();
+            renderRoomsGrid();
+            try {
+                await saveRoomDocument(room);
+                showToast(room.blockLocalCode
+                    ? `🛡️ חסימת קוד לוקאלי ומשחקי HTML הופעלה ב-${room.name} (מתעדכן תוך 5 שניות)!`
+                    : `⚡ הרצת HTML וקוד מקומי אופשרה ב-${room.name} (אתרים לא מורשים ומשחקים נשארים חסומים).`);
+            } catch (e) {
+                alert('שגיאה בעדכון מדיניות קוד מקומי בענן: ' + e.message);
             }
         }
 
@@ -4104,6 +4325,36 @@
                     : `🔄 פקודת עדכון מרחוק נשלחה ל-${room.name}!`);
             } catch (e) {
                 alert('שגיאה בשליחת הפקודה לענן: ' + e.message);
+            }
+        }
+
+        async function triggerRemoteUpdateAllRooms() {
+            const targetRooms = (currentUser && currentUser.role === 'superadmin')
+                ? allRooms
+                : getRoomsForSelectedInstitution();
+            if (!targetRooms || targetRooms.length === 0) return;
+
+            const ok = confirm(
+                `האם לשלוח פקודת עדכון אוטומטי לגרסה העדכנית (v3.7.0) לכל ${targetRooms.length} החדרים והעגלות?\n\n` +
+                `• מחשבים דלוקים יתעדכנו ברקע אוטומטית תוך ~10 שניות.\n` +
+                `• מחשבים כבויים יתעדכנו אוטומטית מיד בפעם הבאה שיידלקו.`
+            );
+            if (!ok) return;
+
+            const cmdId = Date.now().toString();
+            let updatedCount = 0;
+            try {
+                for (const r of targetRooms) {
+                    r.remoteCommand = 'update';
+                    r.remoteCommandId = cmdId;
+                    await saveRoomDocument(r);
+                    updatedCount++;
+                }
+                renderActiveRoomPanel();
+                renderRoomsGrid();
+                showToast(`🚀 פקודת עדכון מרחוק נשלחה לכל ${updatedCount} החדרים! כל מחשב דלוק מתעדכן כעת, והכבויים יתעדכנו בהדלקה הבאה.`);
+            } catch (e) {
+                alert(`שגיאה בשליחת העדכון לחלק מהחדרים (עודכנו ${updatedCount}/${targetRooms.length}): ` + e.message);
             }
         }
 
@@ -4180,6 +4431,7 @@
                 institutionId: room.institutionId,
                 institutionName: room.institutionName,
                 filterEnabled: Boolean(room.filterEnabled),
+                blockLocalCode: room.blockLocalCode !== false,
                 computerOverrides: (room.computerOverrides && typeof room.computerOverrides === 'object') ? room.computerOverrides : {},
                 savedProfiles: Array.isArray(customWhitelistProfiles) ? customWhitelistProfiles : [],
                 whitelist: room.whitelist,
@@ -4271,6 +4523,7 @@
                 institutionId: inst.code,
                 institutionName: inst.name,
                 filterEnabled: true,
+                blockLocalCode: true,
                 whitelist: [...coreSites],
                 updatedBy: currentUser ? currentUser.email : ''
             };
@@ -4401,6 +4654,7 @@
                 institutionId: rawCode,
                 institutionName: name,
                 filterEnabled: true,
+                blockLocalCode: true,
                 whitelist: [...coreSites],
                 updatedBy: currentUser.email
             };
@@ -4524,6 +4778,20 @@
             t.style.display = 'block';
             setTimeout(() => { t.style.display = 'none'; }, 4000);
         }
+
+        // Progressive enhancement fallback for browsers without native <input type="checkbox" switch>
+        (function initNativeSwitchFallback() {
+            if (!('switch' in HTMLInputElement.prototype)) {
+                document.querySelectorAll('input[type="checkbox"][switch]').forEach(el => {
+                    el.classList.add('sf-switch-fallback');
+                    el.setAttribute('role', 'switch');
+                    el.setAttribute('aria-checked', String(el.checked));
+                    el.addEventListener('change', () => {
+                        el.setAttribute('aria-checked', String(el.checked));
+                    });
+                });
+            }
+        })();
     </script>
 </body>
 </html>

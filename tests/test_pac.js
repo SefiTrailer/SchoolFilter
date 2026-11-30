@@ -74,13 +74,25 @@ const testCases = [
     { url: 'https://web.mashov.info/students/login', host: 'web.mashov.info', expected: 'DIRECT', desc: 'Mashov Students Login' },
     { url: 'https://www.google.com/recaptcha/api.js', host: 'www.google.com', expected: 'DIRECT', desc: 'Google reCAPTCHA Script on Google.com' },
 
-    // Veyon & Local LAN (Must NEVER be blocked)
-    { url: 'http://localhost:11100', host: 'localhost', expected: 'DIRECT', desc: 'Localhost / Veyon' },
-    { url: 'http://127.0.0.1:11400', host: '127.0.0.1', expected: 'DIRECT', desc: 'Loopback IP' },
+    // Veyon & SchoolFilter Localhost (Must NEVER be blocked even when BLOCK_LOCAL_CODE = true)
+    { url: 'http://127.0.0.1:9999/filter.pac?v=123', host: '127.0.0.1', expected: 'DIRECT', desc: 'SchoolFilter Local PAC Server' },
+    { url: 'http://127.0.0.1:9999/?site=poki.com', host: '127.0.0.1', expected: 'DIRECT', desc: 'SchoolFilter Block Info Page' },
+    { url: 'http://127.0.0.1:9998/filter.pac', host: '127.0.0.1', expected: 'DIRECT', desc: 'SchoolFilter Fallback Port 9998' },
+    { url: 'http://localhost:11100', host: 'localhost', expected: 'DIRECT', desc: 'Localhost / Veyon 11100' },
+    { url: 'http://127.0.0.1:11400', host: '127.0.0.1', expected: 'DIRECT', desc: 'Loopback IP / Veyon 11400' },
     { url: 'http://192.168.1.50:11100', host: '192.168.1.50', expected: 'DIRECT', desc: 'Veyon Client Lab IP (192.168.x)' },
     { url: 'http://10.0.0.15:11100', host: '10.0.0.15', expected: 'DIRECT', desc: 'Veyon Client Lab IP (10.x)' },
-    { url: 'http://server.local', host: 'server.local', expected: 'DIRECT', desc: 'Local Network Server' },
-    { url: 'http://printer', host: 'printer', expected: 'DIRECT', desc: 'Plain Hostname' },
+
+    // Local Code / Self-Hosted Local HTML Servers (Blocked when BLOCK_LOCAL_CODE = true)
+    { url: 'http://localhost:8000/game.html', host: 'localhost', expected: 'PROXY 127.0.0.1:9999', desc: 'Python Local HTTP Server (Blocked)' },
+    { url: 'http://127.0.0.1:5500/index.html', host: '127.0.0.1', expected: 'PROXY 127.0.0.1:9999', desc: 'VS Code Live Server 127.0.0.1:5500 (Blocked)' },
+    { url: 'http://127.0.0.2:8080/snake.html', host: '127.0.0.2', expected: 'PROXY 127.0.0.1:9999', desc: 'Loopback Alias 127.0.0.2 (Blocked)' },
+    { url: 'http://0.0.0.0:3000/game.html', host: '0.0.0.0', expected: 'PROXY 127.0.0.1:9999', desc: 'Wildcard Local Server 0.0.0.0 (Blocked)' },
+    { url: 'http://192.168.1.42:8000/game.html', host: '192.168.1.42', expected: 'PROXY 127.0.0.1:9999', desc: 'LAN Self-Hosted HTML Game (Blocked)' },
+    { url: 'http://server.local/game.html', host: 'server.local', expected: 'PROXY 127.0.0.1:9999', desc: 'mDNS .local Server (Blocked)' },
+    { url: 'http://studentpc:8080/game.html', host: 'studentpc', expected: 'PROXY 127.0.0.1:9999', desc: 'Plain Hostname Game Server (Blocked)' },
+    { url: 'http://localhost:8000/?bypass=://localhost:9999/', host: 'localhost', expected: 'PROXY 127.0.0.1:9999', desc: 'Query Spoof Port 9999 on Localhost (Blocked)' },
+    { url: 'https://poki.com/?bypass=:11100', host: 'poki.com', expected: 'PROXY 127.0.0.1:9999', desc: 'Query Spoof Veyon Port on External Site (Blocked)' },
 
     // Blocked Sites (Google Search, YouTube Videos, Games, Proxies, Social Media)
     { url: 'https://www.google.com', host: 'www.google.com', expected: 'PROXY 127.0.0.1:9999', desc: 'Google Search Engine (Blocked)' },
@@ -115,8 +127,34 @@ for (const t of testCases) {
     }
 }
 
+// Also verify BLOCK_LOCAL_CODE = false mode (e.g. during programming lessons)
+const unlockedLocalPac = pacContent.replace('var BLOCK_LOCAL_CODE = true;', 'var BLOCK_LOCAL_CODE = false;');
+const unlockedCtx = { isPlainHostName, shExpMatch, FindProxyForURL: null };
+vm.createContext(unlockedCtx);
+vm.runInContext(unlockedLocalPac, unlockedCtx);
+
+const unlockedLocalTests = [
+    { url: 'http://localhost:8000/index.html', host: 'localhost', expected: 'DIRECT', desc: '[LocalCode OFF] Localhost Dev Server Allowed' },
+    { url: 'http://127.0.0.1:5500/app.html', host: '127.0.0.1', expected: 'DIRECT', desc: '[LocalCode OFF] Live Server Allowed' },
+    { url: 'http://server.local/app', host: 'server.local', expected: 'DIRECT', desc: '[LocalCode OFF] .local Allowed' },
+    { url: 'http://printer', host: 'printer', expected: 'DIRECT', desc: '[LocalCode OFF] Plain Hostname Allowed' },
+    { url: 'https://poki.com', host: 'poki.com', expected: 'PROXY 127.0.0.1:9999', desc: '[LocalCode OFF] External Game Site Still Blocked' }
+];
+
+for (const t of unlockedLocalTests) {
+    const result = unlockedCtx.FindProxyForURL(t.url, t.host);
+    const passed = result === t.expected;
+    if (passed) {
+        passedCount++;
+        console.log(`[PASS] ${t.desc} (${t.host}) -> ${result}`);
+    } else {
+        failedCount++;
+        console.log(`[FAIL] ${t.desc} (${t.host}) -> Got: ${result}, Expected: ${t.expected}`);
+    }
+}
+
 console.log('====================================================');
-console.log(`Summary: ${passedCount} PASSED, ${failedCount} FAILED out of ${testCases.length} tests.`);
+console.log(`Summary: ${passedCount} PASSED, ${failedCount} FAILED out of ${testCases.length + unlockedLocalTests.length} tests.`);
 console.log('====================================================');
 
 if (failedCount > 0) {

@@ -39,7 +39,7 @@ namespace SchoolFilter.Setup
     internal static class Program
     {
         private const string AppName = "SchoolFilter";
-        private const string AppVersion = "3.6.2";
+        private const string AppVersion = "3.7.0";
         private const string Publisher = "School IT Administration";
         private const string TeacherPortalUrl = "https://sefitrailer.github.io/SchoolFilter/";
         private const string FirebaseProjectId = "school-filter-2026";
@@ -615,7 +615,7 @@ namespace SchoolFilter.Setup
                     "\"roomId\":\"" + EscapeJsonStr(roomId) + "\"," +
                     "\"roomName\":\"" + EscapeJsonStr(roomName) + "\"," +
                     "\"institutionName\":\"" + EscapeJsonStr(institutionName) + "\"," +
-                    "\"version\":\"3.6.2\"," +
+                    "\"version\":\"3.7.0\"," +
                     "\"filterActive\":true," +
                     "\"installedAt\":\"" + nowIso + "\"," +
                     "\"lastSeen\":\"" + nowIso + "\"," +
@@ -863,6 +863,27 @@ namespace SchoolFilter.Setup
             return 0;
         }
 
+        private static void WriteNumberedRegistryList(RegistryKey parentKey, string subKeyName, string[] values)
+        {
+            try { parentKey.DeleteSubKeyTree(subKeyName, false); } catch {}
+            if (values == null || values.Length == 0) return;
+            try
+            {
+                using (RegistryKey listKey = parentKey.CreateSubKey(subKeyName))
+                {
+                    if (listKey == null) return;
+                    for (int i = 0; i < values.Length; i++)
+                    {
+                        if (!string.IsNullOrEmpty(values[i]))
+                        {
+                            listKey.SetValue((i + 1).ToString(), values[i], RegistryValueKind.String);
+                        }
+                    }
+                }
+            }
+            catch {}
+        }
+
         private static void ConfigureBrowserPolicies(bool enable)
         {
             string[] policyPaths = new string[]
@@ -902,6 +923,44 @@ namespace SchoolFilter.Setup
                                 {
                                     if (allowKey != null) allowKey.SetValue("1", "ghbmnnjooekpmoecnnnilnnbdlolhkhi", RegistryValueKind.String);
                                 }
+
+                                WriteNumberedRegistryList(key, "URLBlocklist", new string[]
+                                {
+                                    "file://*",
+                                    "data:*",
+                                    "javascript:*",
+                                    "view-source:*",
+                                    "filesystem:*",
+                                    "blob:null/*",
+                                    "localhost",
+                                    "127.0.0.1",
+                                    "[::1]",
+                                    "0.0.0.0",
+                                    "*.local",
+                                    "chrome://dino",
+                                    "edge://surf",
+                                    "chrome://extensions",
+                                    "edge://extensions"
+                                });
+                                WriteNumberedRegistryList(key, "URLAllowlist", new string[]
+                                {
+                                    "http://127.0.0.1:9999",
+                                    "http://127.0.0.1:9999/*",
+                                    "http://127.0.0.1:9998",
+                                    "http://127.0.0.1:9998/*"
+                                });
+                                WriteNumberedRegistryList(key, "JavaScriptBlockedForUrls", new string[]
+                                {
+                                    "file:///*",
+                                    "http://localhost:*",
+                                    "https://localhost:*",
+                                    "http://127.0.0.1:*",
+                                    "https://127.0.0.1:*",
+                                    "http://[::1]:*",
+                                    "https://[::1]:*",
+                                    "http://0.0.0.0:*",
+                                    "https://0.0.0.0:*"
+                                });
                             }
                         }
                     }
@@ -921,6 +980,9 @@ namespace SchoolFilter.Setup
                                 key.DeleteValue("DeveloperToolsAvailability", false);
                                 key.DeleteSubKeyTree("ExtensionInstallBlocklist", false);
                                 key.DeleteSubKeyTree("ExtensionInstallAllowlist", false);
+                                key.DeleteSubKeyTree("URLBlocklist", false);
+                                key.DeleteSubKeyTree("URLAllowlist", false);
+                                key.DeleteSubKeyTree("JavaScriptBlockedForUrls", false);
                             }
                         }
                     }
@@ -942,7 +1004,20 @@ namespace SchoolFilter.Setup
             }
             catch {}
 
-            // Also enforce Mozilla Firefox enterprise policies so Firefox cannot bypass the system proxy
+            // Clean up WindowsStore policy on uninstall
+            if (!enable)
+            {
+                try
+                {
+                    using (RegistryKey storeKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\WindowsStore", true))
+                    {
+                        if (storeKey != null) storeKey.DeleteValue("RemoveWindowsStore", false);
+                    }
+                }
+                catch {}
+            }
+
+            // Also enforce Mozilla Firefox enterprise policies so Firefox cannot bypass the system proxy or run local HTML
             try
             {
                 if (enable)
@@ -969,6 +1044,30 @@ namespace SchoolFilter.Setup
                                     dohKey.SetValue("Locked", 1, RegistryValueKind.DWord);
                                 }
                             }
+                            try { ffKey.DeleteSubKeyTree("WebsiteFilter", false); } catch {}
+                            using (RegistryKey wfKey = ffKey.CreateSubKey("WebsiteFilter"))
+                            {
+                                if (wfKey != null)
+                                {
+                                    WriteNumberedRegistryList(wfKey, "Block", new string[]
+                                    {
+                                        "file:///*",
+                                        "http://localhost/*",
+                                        "https://localhost/*",
+                                        "http://127.0.0.1/*",
+                                        "https://127.0.0.1/*",
+                                        "http://[::1]/*",
+                                        "https://[::1]/*",
+                                        "http://0.0.0.0/*",
+                                        "https://0.0.0.0/*"
+                                    });
+                                    WriteNumberedRegistryList(wfKey, "Exceptions", new string[]
+                                    {
+                                        "http://127.0.0.1:9999/*",
+                                        "http://127.0.0.1:9998/*"
+                                    });
+                                }
+                            }
                         }
                     }
                 }
@@ -979,6 +1078,7 @@ namespace SchoolFilter.Setup
                         if (ffKey != null)
                         {
                             ffKey.DeleteValue("DisableDeveloperTools", false);
+                            try { ffKey.DeleteSubKeyTree("WebsiteFilter", false); } catch {}
                             using (RegistryKey proxyKey = ffKey.OpenSubKey("Proxy", true))
                             {
                                 if (proxyKey != null)

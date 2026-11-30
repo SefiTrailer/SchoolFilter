@@ -46,13 +46,14 @@ service cloud.firestore {
     function isValidRoomPayload(data) {
       return data.keys().hasOnly([
                'roomId', 'name', 'icon', 'institutionId', 'institutionName',
-               'filterEnabled', 'whitelist', 'remoteCommand', 'remoteCommandId',
+               'filterEnabled', 'blockLocalCode', 'whitelist', 'remoteCommand', 'remoteCommandId',
                'remoteAdminUser', 'remoteAdminPass',
                'updatedAt', 'updatedBy'
              ])
              && data.roomId is string && data.roomId.size() >= 1 && data.roomId.size() <= 64
              && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
              && data.filterEnabled is bool
+             && (!('blockLocalCode' in data) || data.blockLocalCode is bool)
              && data.whitelist is list && data.whitelist.size() <= 500
              && data.remoteCommand in ['none', 'update', 'uninstall']
              && data.remoteCommandId is string && data.remoteCommandId.size() <= 40

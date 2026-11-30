@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Management;
 using System.Net;
 using System.Net.Cache;
 using System.Net.Sockets;
@@ -15,6 +16,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Windows.Automation;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -27,7 +29,7 @@ namespace SchoolFilter.Controller
         private const int SinkholePort = 9999;
         private static volatile int ActiveSinkholePort = 9999;
         private const string SystemAgentMutexName = "Global\\SchoolFilterSystemAgentMutex_v361";
-        private const string SinkholeMutexName = "Global\\SchoolFilterSinkholeMutex_v362";
+        private const string SinkholeMutexName = "Global\\SchoolFilterSinkholeMutex_v370";
 
         private static readonly string InstallDir = ResolveInstallDir();
 
@@ -130,7 +132,7 @@ namespace SchoolFilter.Controller
             { "PlayGTAV", "GTA V" },
             { "gta_sa", "GTA San Andreas" },
             { "gta-vc", "GTA Vice City" },
-            { " gta3", "GTA III" },
+            { "gta3", "GTA III" },
             { "FiveM", "FiveM (GTA RP)" },
             { "RiotClientServices", "Riot Games" },
             { "RiotClientUx", "Riot Games" },
@@ -353,7 +355,108 @@ namespace SchoolFilter.Controller
             { "MicrosoftMinesweeper", "Microsoft Minesweeper" },
             { "MicrosoftMahjong", "Microsoft Mahjong" },
             { "RobloxPlayer", "Roblox" },
-            { "Roblox", "Roblox" }
+            { "Roblox", "Roblox" },
+
+            // Additional Game Launchers, Indie/HTML Game Engines, Emulators & Gaming Browsers (v3.7.0)
+            { "itch", "itch.io Game Client" },
+            { "GalaxyClient", "GOG Galaxy" },
+            { "UbisoftConnect", "Ubisoft Connect" },
+            { "upc", "Ubisoft Connect" },
+            { "UplayWebCore", "Ubisoft Connect" },
+            { "Overwolf", "Overwolf Gaming" },
+            { "OverwolfBrowser", "Overwolf Gaming" },
+            { "WeMod", "WeMod Game Trainer" },
+            { "CheatEngine", "Cheat Engine" },
+            { "cheatengine-x86_64", "Cheat Engine" },
+            { "ATLauncher", "Minecraft (ATLauncher)" },
+            { "GDLauncher", "Minecraft (GDLauncher)" },
+            { "SKlauncher", "Minecraft (SKlauncher)" },
+            { "PolyMC", "Minecraft (PolyMC)" },
+            { "Playnite.DesktopApp", "Playnite Game Launcher" },
+            { "Heroic", "Heroic Games Launcher" },
+            { "Scratch", "Scratch Desktop" },
+            { "Scratch Desktop", "Scratch Desktop" },
+            { "Scratch 3", "Scratch 3" },
+            { "TurboWarp", "TurboWarp Game Engine" },
+            { "GDevelop", "GDevelop Game Engine" },
+            { "Godot", "Godot Game Engine" },
+            { "love", "LOVE2D Game Engine" },
+            { "pico8", "PICO-8 Fantasy Console" },
+            { "tic80", "TIC-80 Fantasy Console" },
+            { "ruffle", "Ruffle Flash Game Emulator" },
+            { "ruffle_desktop", "Ruffle Flash Game Emulator" },
+            { "nw", "NW.js Local HTML Game" },
+            { "nwjs", "NW.js Local HTML Game" },
+            { "AmongUs", "Among Us" },
+            { "FallGuys", "Fall Guys" },
+            { "BrawlStars", "Brawl Stars" },
+            { "ClashRoyale", "Clash Royale" },
+            { "ClashOfClans", "Clash of Clans" },
+            { "Stardew Valley", "Stardew Valley" },
+            { "StardewValley", "Stardew Valley" },
+            { "Hades", "Hades" },
+            { "DeadCells", "Dead Cells" },
+            { "SlayTheSpire", "Slay the Spire" },
+            { "Balatro", "Balatro" },
+            { "Lethal Company", "Lethal Company" },
+            { "Palworld", "Palworld" },
+            { "Factorio", "Factorio" },
+            { "RimWorld", "RimWorld" },
+            { "portal2", "Portal 2" },
+            { "left4dead2", "Left 4 Dead 2" },
+            { "gmod", "Garry's Mod" },
+            { "garrysmod", "Garry's Mod" },
+            { "RustClient", "Rust" },
+            { "ShooterGame", "ARK / Unreal Shooter" },
+            { "r5apex", "Apex Legends" },
+            { "TslGame", "PUBG" },
+            { "WorldOfTanks", "World of Tanks" },
+            { "aces", "War Thunder" },
+            { "WorldOfWarships", "World of Warships" },
+            { "ZenlessZoneZero", "Zenless Zone Zero" },
+            { "WutheringWaves", "Wuthering Waves" },
+            { "StepMania", "StepMania" },
+            { "CloneHero", "Clone Hero" },
+            { "FridayNightFunkin", "Friday Night Funkin'" },
+            { "Funkin", "Friday Night Funkin'" },
+            { "PoppyPlaytime", "Poppy Playtime" },
+            { "BaldisBasics", "Baldi's Basics" },
+            { "PeoplePlayground", "People Playground" },
+            { "BeamNG.drive", "BeamNG.drive" },
+            { "BeamNG.drive.x64", "BeamNG.drive" },
+            { "AssettoCorsa", "Assetto Corsa" },
+            { "eFootball", "eFootball" },
+            { "Krunker", "Krunker.io Client" },
+            { "Official Krunker.io Client", "Krunker.io Client" },
+            { "Mindustry", "Mindustry" },
+            { "0ad", "0 A.D." },
+            { "pyrogenesis", "0 A.D." },
+            { "wesnoth", "Battle for Wesnoth" },
+            { "freeciv", "Freeciv" },
+            { "hedgewars", "Hedgewars" },
+            { "minetest", "Minetest / Luanti" },
+            { "luanti", "Luanti" },
+            { "veloren-voxygen", "Veloren" },
+            { "MuMuPlayer", "MuMu Android Emulator" },
+            { "NemuPlayer", "MuMu Android Emulator" },
+            { "GameLoop", "GameLoop Emulator" },
+            { "AndroidEmulator", "GameLoop / Android Emulator" },
+            { "AndroidEmulatorEn", "GameLoop / Android Emulator" },
+            { "AndroidEmulatorEx", "GameLoop / Android Emulator" },
+            { "SmartGaGa", "SmartGaGa Emulator" },
+            { "WsaClient", "Windows Subsystem for Android" },
+            { "opera_gx", "Opera GX Gaming Browser" },
+            { "operagx", "Opera GX Gaming Browser" },
+            { "vivaldi", "Vivaldi (Unmanaged Browser)" },
+            { "librewolf", "LibreWolf (Unmanaged Browser)" },
+            { "waterfox", "Waterfox (Unmanaged Browser)" },
+            { "floorp", "Floorp (Unmanaged Browser)" },
+            { "thorium", "Thorium (Unmanaged Browser)" },
+            { "maxthon", "Maxthon (Unmanaged Browser)" },
+            { "palemoon", "Pale Moon (Unmanaged Browser)" },
+            { "seamonkey", "SeaMonkey (Unmanaged Browser)" },
+            { "yandex", "Yandex Browser (Unmanaged)" },
+            { "zen", "Zen Browser (Unmanaged)" }
         };
 
         // Known safe system, office, programming, and school processes that must never be killed by heuristic game checks
@@ -446,6 +549,20 @@ namespace SchoolFilter.Controller
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowTextLength(IntPtr hWnd);
+
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
@@ -462,10 +579,12 @@ namespace SchoolFilter.Controller
         private static extern int DnsFlushResolverCache();
 
         private static volatile bool IsFilterCurrentlyEnforced = true;
+        private static volatile bool IsBlockLocalCodeCurrentlyEnforced = true;
         private static DateTime LastNotificationTime = DateTime.MinValue;
         private static string LastNotifiedTarget = "";
         private static string LastSeenKilledGameToken = "";
         private static readonly object NotificationLock = new object();
+        private static readonly Dictionary<string, string> ProcessCommandLineCache = new Dictionary<string, string>();
 
         [STAThread]
         private static int Main(string[] args)
@@ -498,10 +617,10 @@ namespace SchoolFilter.Controller
                             return 0;
                         }
                         string targetName = (args.Length > 1) ? args[1] : "אתר לא מורשה";
-                        string isGame = (args.Length > 2) ? args[2] : "web";
+                        string blockMode = (args.Length > 2) ? args[2] : "web";
                         string roomLabel = (args.Length > 3) ? args[3] : GetConfiguredRoomDisplayLabel();
                         string csvWhitelist = (args.Length > 4) ? args[4] : "one-class.co.il,gemini.google.com,copilot.microsoft.com,classroom.google.com,edu.gov.il";
-                        Application.Run(new ClassroomBlockNotificationForm(targetName, isGame == "game", roomLabel, csvWhitelist));
+                        Application.Run(new ClassroomBlockNotificationForm(targetName, blockMode, roomLabel, csvWhitelist));
                     }
                     return 0;
                 }
@@ -756,6 +875,7 @@ namespace SchoolFilter.Controller
         private static bool IsSinkholeRunning()
         {
             foreach (string mutexName in new string[] {
+                "Global\\SchoolFilterSinkholeMutex_v370",
                 "Global\\SchoolFilterSinkholeMutex_v362",
                 "Global\\SchoolFilterSinkholeMutex_v361",
                 "Global\\SchoolFilterSinkholeMutex_v360",
@@ -1073,7 +1193,7 @@ namespace SchoolFilter.Controller
                     "\"roomId\":\"" + EscapeJsonStr(roomId) + "\"," +
                     "\"roomName\":\"" + EscapeJsonStr(roomName) + "\"," +
                     "\"institutionName\":\"" + EscapeJsonStr(instName) + "\"," +
-                    "\"version\":\"3.6.2\"," +
+                    "\"version\":\"3.7.0\"," +
                     "\"filterActive\":" + (filterActive ? "true" : "false") + "," +
                     "\"lastSeen\":\"" + nowIso + "\"," +
                     "\"lastSeenMs\":{\".sv\":\"timestamp\"}" +
@@ -1134,7 +1254,7 @@ namespace SchoolFilter.Controller
             ApplyPacToRegistryRoot(Registry.CurrentUser, false, "");
             ApplyPacToAllLoadedUsers(false, "");
             ConfigureGameFirewallRules(false);
-            EnforceBrowserExtensionPolicies(false);
+            EnforceBrowserExtensionPolicies(false, false);
 
             if (stopDaemon)
             {
@@ -1304,7 +1424,7 @@ namespace SchoolFilter.Controller
             }
             catch {}
 
-            return GenerateDynamicPacScript(shouldBeEnabled, new List<string>
+            return GenerateDynamicPacScript(shouldBeEnabled, true, new List<string>
             {
                 "one-class.co.il", "*.one-class.co.il",
                 "gemini.google.com", "*.gemini.google.com",
@@ -1315,7 +1435,7 @@ namespace SchoolFilter.Controller
             });
         }
 
-        private static string GenerateDynamicPacScript(bool filterEnabled, List<string> userWhitelist)
+        private static string GenerateDynamicPacScript(bool filterEnabled, bool blockLocalCode, List<string> userWhitelist)
         {
             List<string> effectiveList = new List<string>(userWhitelist);
 
@@ -1498,10 +1618,29 @@ namespace SchoolFilter.Controller
             sb.AppendLine("function FindProxyForURL(url, host) {");
             sb.AppendLine("    host = host.toLowerCase();");
             sb.AppendLine("    var FILTER_ENABLED = " + (filterEnabled ? "true" : "false") + ";");
+            sb.AppendLine("    var BLOCK_LOCAL_CODE = " + (blockLocalCode ? "true" : "false") + ";");
             sb.AppendLine("    if (!FILTER_ENABLED) { return \"DIRECT\"; }");
             sb.AppendLine("    if ((host === \"www.google.com\" || host === \"google.com\") && url.indexOf(\"/recaptcha\") >= 0) { return \"DIRECT\"; }");
-            sb.AppendLine("    if (isPlainHostName(host) || shExpMatch(host, \"*.local\") || shExpMatch(host, \"localhost\") || shExpMatch(host, \"127.*\") || shExpMatch(host, \"10.*\") || shExpMatch(host, \"192.168.*\") || shExpMatch(host, \"172.16.*\") || shExpMatch(host, \"172.17.*\") || shExpMatch(host, \"172.18.*\") || shExpMatch(host, \"172.19.*\") || shExpMatch(host, \"172.2*.*\") || shExpMatch(host, \"172.30.*\") || shExpMatch(host, \"172.31.*\")) {");
-            sb.AppendLine("        return \"DIRECT\";");
+            sb.AppendLine("    function hasExactPort(u, h, p) {");
+            sb.AppendLine("        var schemeEnd = u.indexOf(\"://\");");
+            sb.AppendLine("        if (schemeEnd < 0) return false;");
+            sb.AppendLine("        var prefix = h + \":\" + p;");
+            sb.AppendLine("        if (u.substring(schemeEnd + 3, schemeEnd + 3 + prefix.length) !== prefix) return false;");
+            sb.AppendLine("        var after = u.charAt(schemeEnd + 3 + prefix.length);");
+            sb.AppendLine("        return after === \"\" || after === \"/\" || after === \"?\" || after === \"#\";");
+            sb.AppendLine("    }");
+            sb.AppendLine("    var isLocalOrLan = (isPlainHostName(host) || shExpMatch(host, \"*.local\") || shExpMatch(host, \"localhost\") || shExpMatch(host, \"127.*\") || host === \"0.0.0.0\" || host === \"::1\" || host === \"[::1]\" || shExpMatch(host, \"10.*\") || shExpMatch(host, \"192.168.*\") || shExpMatch(host, \"172.16.*\") || shExpMatch(host, \"172.17.*\") || shExpMatch(host, \"172.18.*\") || shExpMatch(host, \"172.19.*\") || shExpMatch(host, \"172.2*.*\") || shExpMatch(host, \"172.30.*\") || shExpMatch(host, \"172.31.*\"));");
+            sb.AppendLine("    if (isLocalOrLan) {");
+            sb.AppendLine("        var lowerUrl = url.toLowerCase();");
+            sb.AppendLine("        if ((host === \"127.0.0.1\" || host === \"localhost\") && (hasExactPort(lowerUrl, host, \"9999\") || hasExactPort(lowerUrl, host, \"9998\"))) {");
+            sb.AppendLine("            return \"DIRECT\";");
+            sb.AppendLine("        }");
+            sb.AppendLine("        if (hasExactPort(lowerUrl, host, \"11100\") || hasExactPort(lowerUrl, host, \"11400\")) {");
+            sb.AppendLine("            return \"DIRECT\";");
+            sb.AppendLine("        }");
+            sb.AppendLine("        if (!BLOCK_LOCAL_CODE) {");
+            sb.AppendLine("            return \"DIRECT\";");
+            sb.AppendLine("        }");
             sb.AppendLine("    }");
             sb.AppendLine("    var whitelist = [");
             for (int i = 0; i < sanitizedList.Count; i++)
@@ -1618,6 +1757,7 @@ namespace SchoolFilter.Controller
         private static bool ParseFirestoreRoomJson(
             string json,
             out bool filterEnabled,
+            out bool blockLocalCode,
             out List<string> whitelist,
             out string roomLabel,
             out string updatedAt,
@@ -1625,6 +1765,7 @@ namespace SchoolFilter.Controller
             out string remoteCommandId)
         {
             filterEnabled = true;
+            blockLocalCode = true;
             whitelist = new List<string>();
             roomLabel = GetConfiguredRoomDisplayLabel();
             updatedAt = "";
@@ -1640,6 +1781,13 @@ namespace SchoolFilter.Controller
                 if (boolMatch.Success)
                 {
                     filterEnabled = string.Equals(boolMatch.Groups[1].Value, "true", StringComparison.OrdinalIgnoreCase);
+                }
+
+                // Per-room option to block local HTML/code execution (defaults to true when locked)
+                Match localCodeMatch = Regex.Match(json, "\"blockLocalCode\"\\s*:\\s*(?:\\{\\s*\"booleanValue\"\\s*:\\s*)?(true|false)", RegexOptions.IgnoreCase);
+                if (localCodeMatch.Success)
+                {
+                    blockLocalCode = string.Equals(localCodeMatch.Groups[1].Value, "true", StringComparison.OrdinalIgnoreCase);
                 }
 
                 // Support per-computer lock/unlock override ("computerOverrides": { "NISHMAS05": "open" | "locked" })
@@ -1825,6 +1973,7 @@ namespace SchoolFilter.Controller
                         if (key != null)
                         {
                             key.DeleteValue("ProxyMode", false);
+                            key.DeleteValue("ProxyPacUrl", false);
                             key.DeleteValue("QuicAllowed", false);
                             key.DeleteValue("DnsOverHttpsMode", false);
                             key.DeleteValue("AllowDinosaurEasterEgg", false);
@@ -1833,6 +1982,9 @@ namespace SchoolFilter.Controller
                             key.DeleteValue("DeveloperToolsAvailability", false);
                             key.DeleteSubKeyTree("ExtensionInstallBlocklist", false);
                             key.DeleteSubKeyTree("ExtensionInstallAllowlist", false);
+                            key.DeleteSubKeyTree("URLBlocklist", false);
+                            key.DeleteSubKeyTree("URLAllowlist", false);
+                            key.DeleteSubKeyTree("JavaScriptBlockedForUrls", false);
                         }
                     }
                 }
@@ -1952,7 +2104,7 @@ namespace SchoolFilter.Controller
                     HttpWebRequest req = (HttpWebRequest)WebRequest.Create(shaUrl);
                     req.Proxy = null;
                     req.Timeout = 5000;
-                    req.UserAgent = "SchoolFilter-Updater/3.6.2";
+                    req.UserAgent = "SchoolFilter-Updater/3.7.0";
                     using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                     using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                     {
@@ -2044,7 +2196,7 @@ namespace SchoolFilter.Controller
                         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(bustUrl);
                         req.Proxy = null;
                         req.Timeout = 15000;
-                        req.UserAgent = "SchoolFilter-Updater/3.6.2";
+                        req.UserAgent = "SchoolFilter-Updater/3.7.0";
                         using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                         using (Stream s = resp.GetResponseStream())
                         using (FileStream fs = new FileStream(securePayloadPath, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -2193,7 +2345,9 @@ namespace SchoolFilter.Controller
 
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
                 bool lastAppliedFirewall = false;
+                bool? lastAppliedBlockLocalCode = null;
                 bool? lastEnforcedState = null;
+                bool lastKnownBlockLocalCode = true;
                 string lastSeenUpdatedAt = null;
                 int tickCounter = 0;
                 bool running = true;
@@ -2207,15 +2361,16 @@ namespace SchoolFilter.Controller
                     {
                         string projectId = GetConfigValue("FirebaseProjectId", DefaultFirebaseProjectId);
                         string roomId = GetConfigValue("RoomId", DefaultRoomId);
-                        string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-SystemAgent/3.6.2");
+                        string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-SystemAgent/3.7.0");
                         bool cloudFilterEnabled;
+                        bool cloudBlockLocalCode;
                         List<string> whitelist;
                         string roomLabel;
                         string roomUpdatedAt;
                         string remoteCommand;
                         string remoteCommandId;
 
-                        if (ParseFirestoreRoomJson(json, out cloudFilterEnabled, out whitelist, out roomLabel, out roomUpdatedAt, out remoteCommand, out remoteCommandId))
+                        if (ParseFirestoreRoomJson(json, out cloudFilterEnabled, out cloudBlockLocalCode, out whitelist, out roomLabel, out roomUpdatedAt, out remoteCommand, out remoteCommandId))
                         {
                             if (ShouldExecuteRemoteCommand(remoteCommand, remoteCommandId, true))
                             {
@@ -2252,10 +2407,12 @@ namespace SchoolFilter.Controller
 
                             string localOverride = ReadLocalOverride();
                             bool shouldEnforce = (localOverride == "allow") ? false : ((localOverride == "block") ? true : cloudFilterEnabled);
+                            lastKnownBlockLocalCode = cloudBlockLocalCode;
+                            IsBlockLocalCodeCurrentlyEnforced = shouldEnforce && cloudBlockLocalCode;
 
                             try
                             {
-                                string newPac = GenerateDynamicPacScript(shouldEnforce, whitelist);
+                                string newPac = GenerateDynamicPacScript(shouldEnforce, cloudBlockLocalCode, whitelist);
                                 if (!Directory.Exists(DataDir)) Directory.CreateDirectory(DataDir);
                                 File.WriteAllText(CachedPacFilePath, newPac, Encoding.ASCII);
                             }
@@ -2263,21 +2420,23 @@ namespace SchoolFilter.Controller
 
                             if (shouldEnforce)
                             {
-                                if (lastEnforcedState != true || !AreAllUsersProxyEnforced())
+                                bool localCodePolicyChanged = (lastAppliedBlockLocalCode != cloudBlockLocalCode);
+                                if (lastEnforcedState != true || localCodePolicyChanged || !AreAllUsersProxyEnforced())
                                 {
                                     long ts = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
                                     ApplyPacToAllLoadedUsers(true, GetLocalPacEndpointUrl(ts));
                                     NotifyBrowserSettingsChanged();
                                     ReportComputerHeartbeatToFirestore(true);
                                 }
-                                if (!lastAppliedFirewall || lastEnforcedState != true)
+                                if (!lastAppliedFirewall || lastEnforcedState != true || localCodePolicyChanged)
                                 {
                                     ConfigureGameFirewallRules(true);
-                                    EnforceBrowserExtensionPolicies(true);
+                                    EnforceBrowserExtensionPolicies(true, cloudBlockLocalCode);
                                     lastAppliedFirewall = true;
+                                    lastAppliedBlockLocalCode = cloudBlockLocalCode;
                                 }
                                 PurgeUnauthorizedBrowserExtensions();
-                                EnforceInstalledGameBlock();
+                                EnforceInstalledGameBlock(cloudBlockLocalCode);
                                 lastEnforcedState = true;
                             }
                             else
@@ -2288,11 +2447,12 @@ namespace SchoolFilter.Controller
                                     NotifyBrowserSettingsChanged();
                                     ReportComputerHeartbeatToFirestore(false);
                                 }
-                                if (lastAppliedFirewall || lastEnforcedState != false)
+                                if (lastAppliedFirewall || lastEnforcedState != false || lastAppliedBlockLocalCode != false)
                                 {
                                     ConfigureGameFirewallRules(false);
-                                    EnforceBrowserExtensionPolicies(false);
+                                    EnforceBrowserExtensionPolicies(false, false);
                                     lastAppliedFirewall = false;
+                                    lastAppliedBlockLocalCode = false;
                                 }
                                 lastEnforcedState = false;
                             }
@@ -2315,7 +2475,7 @@ namespace SchoolFilter.Controller
                         string localMode = ReadLocalOverride();
                         if (localMode == "block" || (localMode != "allow" && lastEnforcedState != false))
                         {
-                            EnforceInstalledGameBlock();
+                            EnforceInstalledGameBlock(lastKnownBlockLocalCode);
                         }
                     }
                     catch {}
@@ -2329,6 +2489,36 @@ namespace SchoolFilter.Controller
             }
         }
 
+        private static List<string> ExtractDomainsFromPacContent(string pacContent)
+        {
+            List<string> domains = new List<string>();
+            if (string.IsNullOrEmpty(pacContent)) return domains;
+            try
+            {
+                int wlIdx = pacContent.IndexOf("var whitelist", StringComparison.OrdinalIgnoreCase);
+                if (wlIdx >= 0)
+                {
+                    int arrStart = pacContent.IndexOf("[", wlIdx);
+                    int arrEnd = (arrStart >= 0) ? pacContent.IndexOf("]", arrStart) : -1;
+                    if (arrStart >= 0 && arrEnd > arrStart)
+                    {
+                        string section = pacContent.Substring(arrStart + 1, arrEnd - arrStart - 1);
+                        MatchCollection matches = Regex.Matches(section, "\"([^\"]+)\"");
+                        foreach (Match m in matches)
+                        {
+                            string dom = m.Groups[1].Value.Trim().ToLowerInvariant();
+                            if (!string.IsNullOrEmpty(dom) && !domains.Contains(dom))
+                            {
+                                domains.Add(dom);
+                            }
+                        }
+                    }
+                }
+            }
+            catch {}
+            return domains;
+        }
+
         private static void RunUserSessionWatchdogLoop()
         {
             int counter = 0;
@@ -2338,6 +2528,7 @@ namespace SchoolFilter.Controller
                 {
                     string localOverride = ReadLocalOverride();
                     bool shouldBeActive = (localOverride != "allow");
+                    bool shouldBlockLocalCode = true;
 
                     try
                     {
@@ -2352,12 +2543,33 @@ namespace SchoolFilter.Controller
                             {
                                 shouldBeActive = true;
                             }
+
+                            if (pacContent.Contains("var BLOCK_LOCAL_CODE = false;"))
+                            {
+                                shouldBlockLocalCode = false;
+                            }
+                            else if (pacContent.Contains("var BLOCK_LOCAL_CODE = true;"))
+                            {
+                                shouldBlockLocalCode = true;
+                            }
+
+                            if (counter % 3 == 0)
+                            {
+                                List<string> pacDomains = ExtractDomainsFromPacContent(pacContent);
+                                if (pacDomains.Count > 0)
+                                {
+                                    CurrentRoomWhitelist = ExtractCleanBaseDomains(pacDomains);
+                                }
+                            }
                         }
                     }
                     catch {}
 
                     if (localOverride == "allow") shouldBeActive = false;
                     else if (localOverride == "block") shouldBeActive = true;
+
+                    IsFilterCurrentlyEnforced = shouldBeActive;
+                    IsBlockLocalCodeCurrentlyEnforced = shouldBeActive && shouldBlockLocalCode;
 
                     // Enforce HKCU proxy in current user session
                     using (RegistryKey inetKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings", true))
@@ -2387,7 +2599,9 @@ namespace SchoolFilter.Controller
 
                     if (shouldBeActive)
                     {
-                        EnforceInstalledGameBlock();
+                        EnforceInstalledGameBlock(shouldBlockLocalCode);
+                        EnforceBrowserActiveTabLocalCodeBlock(shouldBlockLocalCode);
+                        CheckAndNotifySystemKilledGame();
                     }
 
                     if (!IsSinkholeRunning())
@@ -2398,7 +2612,7 @@ namespace SchoolFilter.Controller
                 catch {}
 
                 counter++;
-                Thread.Sleep(2500);
+                Thread.Sleep(1500);
             }
         }
 
@@ -2444,13 +2658,14 @@ namespace SchoolFilter.Controller
 
                 long initialCacheBuster = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
                 ReportComputerHeartbeatToFirestore(ReadLocalOverride() != "allow");
+                bool initialBlockLocalCode = !(CurrentPacScript != null && CurrentPacScript.Contains("var BLOCK_LOCAL_CODE = false;"));
                 if (ReadLocalOverride() != "allow")
                 {
                     RefreshPacSettings(initialCacheBuster);
                     ConfigureGameFirewallRules(true);
-                    EnforceBrowserExtensionPolicies(true);
+                    EnforceBrowserExtensionPolicies(true, initialBlockLocalCode);
                     PurgeUnauthorizedBrowserExtensions();
-                    EnforceInstalledGameBlock();
+                    EnforceInstalledGameBlock(initialBlockLocalCode);
                 }
 
                 TcpListener listener = null;
@@ -2460,6 +2675,7 @@ namespace SchoolFilter.Controller
                 {
                     string lastGeneratedPac = CurrentPacScript;
                     bool lastCloudFilterEnabled = true;
+                    bool lastCloudBlockLocalCode = initialBlockLocalCode;
                     string lastSeenUpdatedAt = null;
                     List<string> currentRawWhitelist = new List<string>
                     {
@@ -2471,6 +2687,7 @@ namespace SchoolFilter.Controller
                         "classroom.google.com", "docs.google.com", "drive.google.com"
                     };
                     bool lastAppliedFirewallState = (ReadLocalOverride() != "allow");
+                    bool? lastAppliedLocalCodePolicy = lastAppliedFirewallState ? (bool?)initialBlockLocalCode : null;
                     long currentCacheBuster = initialCacheBuster;
 
                     ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
@@ -2486,15 +2703,16 @@ namespace SchoolFilter.Controller
                                 {
                                     string projectId = GetConfigValue("FirebaseProjectId", DefaultFirebaseProjectId);
                                     string roomId = GetConfigValue("RoomId", DefaultRoomId);
-                                    string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-RoomDaemon/3.6.2");
+                                    string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-RoomDaemon/3.7.0");
                                     bool cloudFilterEnabled;
+                                    bool cloudBlockLocalCode;
                                     List<string> whitelist;
                                     string roomLabel;
                                     string roomUpdatedAt;
                                     string remoteCommand;
                                     string remoteCommandId;
 
-                                    if (ParseFirestoreRoomJson(json, out cloudFilterEnabled, out whitelist, out roomLabel, out roomUpdatedAt, out remoteCommand, out remoteCommandId))
+                                    if (ParseFirestoreRoomJson(json, out cloudFilterEnabled, out cloudBlockLocalCode, out whitelist, out roomLabel, out roomUpdatedAt, out remoteCommand, out remoteCommandId))
                                     {
                                         // Check for Remote Uninstall or Remote Update command
                                         if (ShouldExecuteRemoteCommand(remoteCommand, remoteCommandId, false))
@@ -2536,6 +2754,7 @@ namespace SchoolFilter.Controller
                                         currentRawWhitelist = whitelist;
                                         CurrentRoomWhitelist = ExtractCleanBaseDomains(whitelist);
                                         lastCloudFilterEnabled = cloudFilterEnabled;
+                                        lastCloudBlockLocalCode = cloudBlockLocalCode;
 
                                         // Clear any local override on initial cloud sync or whenever teacher clicks a button in the web portal (updatedAt changed)
                                         if (!string.IsNullOrEmpty(roomUpdatedAt))
@@ -2572,8 +2791,9 @@ namespace SchoolFilter.Controller
                             }
 
                             IsFilterCurrentlyEnforced = shouldEnforceBlock;
+                            IsBlockLocalCodeCurrentlyEnforced = shouldEnforceBlock && lastCloudBlockLocalCode;
 
-                            string newPac = GenerateDynamicPacScript(shouldEnforceBlock, currentRawWhitelist);
+                            string newPac = GenerateDynamicPacScript(shouldEnforceBlock, lastCloudBlockLocalCode, currentRawWhitelist);
                             CurrentPacScript = newPac;
 
                             bool pacChanged = (lastGeneratedPac == null || lastGeneratedPac != newPac);
@@ -2609,18 +2829,23 @@ namespace SchoolFilter.Controller
                                 {
                                     RefreshPacSettings(currentCacheBuster);
                                 }
-                                if (!lastAppliedFirewallState)
+                                if (!lastAppliedFirewallState || lastAppliedLocalCodePolicy != lastCloudBlockLocalCode)
                                 {
                                     ConfigureGameFirewallRules(true);
-                                    EnforceBrowserExtensionPolicies(true);
+                                    EnforceBrowserExtensionPolicies(true, lastCloudBlockLocalCode);
                                     lastAppliedFirewallState = true;
+                                    lastAppliedLocalCodePolicy = lastCloudBlockLocalCode;
                                 }
 
                                 if (tickCounter % 4 == 0)
                                 {
                                     PurgeUnauthorizedBrowserExtensions();
                                 }
-                                EnforceInstalledGameBlock();
+                                EnforceInstalledGameBlock(lastCloudBlockLocalCode);
+                                if (!WindowsIdentity.GetCurrent().IsSystem)
+                                {
+                                    EnforceBrowserActiveTabLocalCodeBlock(lastCloudBlockLocalCode);
+                                }
                                 CheckAndNotifySystemKilledGame();
                             }
                             else
@@ -2629,11 +2854,12 @@ namespace SchoolFilter.Controller
                                 {
                                     DisableFilter(false);
                                 }
-                                if (lastAppliedFirewallState)
+                                if (lastAppliedFirewallState || lastAppliedLocalCodePolicy != false)
                                 {
                                     ConfigureGameFirewallRules(false);
-                                    EnforceBrowserExtensionPolicies(false);
+                                    EnforceBrowserExtensionPolicies(false, false);
                                     lastAppliedFirewallState = false;
+                                    lastAppliedLocalCodePolicy = false;
                                 }
                             }
 
@@ -2950,7 +3176,8 @@ namespace SchoolFilter.Controller
             "aohghmighlieiainnegkcijnfilokake", // Google Docs
             "felcaaldnbdncclmgdcncolpebgiejap", // Google Sheets
             "aapocclcgogkmnckokdopfmhonfmgoek", // Google Slides
-            "apdfllckaahabafndbhieahigkjlhalf"  // Google Drive
+            "apdfllckaahabafndbhieahigkjlhalf", // Google Drive
+            "mhjfbmdgcfjbbpaeojofohoefgiehjai"  // Built-in Chromium PDF Viewer
         };
 
         private static readonly string[] BrowserOfflineGameTitleKeywords = new string[]
@@ -2961,7 +3188,9 @@ namespace SchoolFilter.Controller
             "moto x3m", "retro bowl", "1v1.lol", "cookie clicker", "run 3", "bitlife", "drive mad",
             "tunnel rush", "smash karts", "basketball stars", "temple run", "flappy bird",
             "snake game", "pacman", "pac-man", "tetris", "dino game", "dinosaur game",
-            "fireboy", "watergirl", "friday night funkin", "five nights at freddy"
+            "fireboy", "watergirl", "friday night funkin", "five nights at freddy",
+            "krunker", "shell shockers", "zombsroyale", "slither.io", "agar.io", "diep.io",
+            "poki", "crazygames", "coolmath", "turbowarp", "ruffle"
         };
 
         private static readonly string[] GameWindowTitleKeywords = new string[]
@@ -2976,7 +3205,15 @@ namespace SchoolFilter.Controller
             "overwatch", "hearthstone", "genshin impact", "honkai: star rail",
             "grand theft auto", "fivem", "need for speed", "euro truck",
             "call of duty", "battlefield", "rocket league", "fall guys", "among us",
-            "terraria", "solitaire collection", "minesweeper", "purble place"
+            "terraria", "solitaire collection", "minesweeper", "purble place",
+            "pygame window", "pygame", "flappy bird", "snake game", "pacman", "pac-man",
+            "tetris", "cookie clicker", "slope game", "retro bowl", "moto x3m",
+            "undertale", "cuphead", "hollow knight", "celeste", "stardew valley",
+            "balatro", "brotato", "vampire survivors", "osu!", "turbowarp", "scratch desktop",
+            "godot engine", "pico-8", "tic-80", "dosbox", "retroarch", "bluestacks",
+            "ldplayer", "mumu player", "gameloop", "xbox", "steam", "epic games",
+            "סנייק", "טטריס", "פלאפי", "שולה מוקשים", "סוליטר", "פאקמן",
+            "מיינקראפט", "רובלוקס", "פורטנייט", "בראול סטארס", "אספלט"
         };
 
         private static readonly string[] GameFolderKeywords = new string[]
@@ -2986,21 +3223,51 @@ namespace SchoolFilter.Controller
             "\\plarium\\", "\\tlauncher\\", "\\.minecraft\\", "\\roblox\\", "\\bluestacks\\",
             "\\ldplayer\\", "\\nox\\", "\\memu\\", "\\retroarch\\", "\\dosbox\\",
             "\\microsoft.microsoftsolitairecollection", "\\microsoft.msminesweeper",
-            "\\gameloft\\", "\\asphalt\\", "\\a278ab0d."
+            "\\gameloft\\", "\\asphalt\\", "\\a278ab0d.", "\\itch\\", "\\turbowarp\\",
+            "\\scratch desktop\\", "\\godot\\", "\\mumu\\", "\\gameloop\\", "\\overwolf\\"
         };
 
         private static readonly string[] GameSignatureFiles = new string[]
         {
-            "UnityPlayer.dll", "steam_api.dll", "steam_api64.dll", "steamclient.dll", "steamclient64.dll",
+            "UnityPlayer.dll", "GameAssembly.dll", "UnityCrashHandler64.exe", "UnityCrashHandler32.exe",
+            "steam_api.dll", "steam_api64.dll", "steamclient.dll", "steamclient64.dll",
             "EOSSDK-Win64-Shipping.dll", "EOSSDK-Win32-Shipping.dll", "Galaxy.dll", "Galaxy64.dll",
             "binkw32.dll", "binkw64.dll", "bink2w32.dll", "bink2w64.dll",
             "fmod.dll", "fmodex.dll", "fmod64.dll", "fmodstudio.dll",
             "alleg40.dll", "alleg42.dll", "alleg44.dll",
             "raylib.dll", "love.dll", "data.win", "dosbox.conf",
-            "rgss102e.dll", "rgss202e.dll", "rgss300.dll", "rgss301.dll"
+            "rgss102e.dll", "rgss202e.dll", "rgss300.dll", "rgss301.dll",
+            "GodotSharp.dll", "sfml-graphics-2.dll", "sfml-window-2.dll",
+            "SDL2_image.dll", "SDL2_mixer.dll", "SDL2_ttf.dll", "SDL3.dll",
+            "glfw3.dll", "openal32.dll", "alut.dll", "bass.dll",
+            "libcocos2d.dll", "cocos2d.dll", "irrlicht.dll", "OgreMain.dll",
+            "cryrenderd3d11.dll", "tier0.dll", "vstdlib.dll",
+            "gameoverlayrenderer.dll", "gameoverlayrenderer64.dll",
+            "nw.dll", "Game.rgssad", "Game.rgss3a", "UnrealCEFSubProcess.exe"
         };
 
-        private static void EnforceBrowserExtensionPolicies(bool blockExtensions)
+        private static void WriteNumberedRegistryList(RegistryKey parentKey, string subKeyName, string[] values)
+        {
+            try { parentKey.DeleteSubKeyTree(subKeyName, false); } catch {}
+            if (values == null || values.Length == 0) return;
+            try
+            {
+                using (RegistryKey listKey = parentKey.CreateSubKey(subKeyName))
+                {
+                    if (listKey == null) return;
+                    for (int i = 0; i < values.Length; i++)
+                    {
+                        if (!string.IsNullOrEmpty(values[i]))
+                        {
+                            listKey.SetValue((i + 1).ToString(), values[i], RegistryValueKind.String);
+                        }
+                    }
+                }
+            }
+            catch {}
+        }
+
+        private static void EnforceBrowserExtensionPolicies(bool blockExtensions, bool blockLocalCode)
         {
             string[] policyPaths = new string[]
             {
@@ -3011,8 +3278,8 @@ namespace SchoolFilter.Controller
 
             foreach (string path in policyPaths)
             {
-                ApplyBrowserPolicyToHive(Registry.LocalMachine, "", path, blockExtensions);
-                ApplyBrowserPolicyToHive(Registry.CurrentUser, "", path, blockExtensions);
+                ApplyBrowserPolicyToHive(Registry.LocalMachine, "", path, blockExtensions, blockLocalCode);
+                ApplyBrowserPolicyToHive(Registry.CurrentUser, "", path, blockExtensions, blockLocalCode);
 
                 try
                 {
@@ -3021,7 +3288,7 @@ namespace SchoolFilter.Controller
                         if (sid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase) &&
                             !sid.EndsWith("_Classes", StringComparison.OrdinalIgnoreCase))
                         {
-                            ApplyBrowserPolicyToHive(Registry.Users, sid + "\\", path, blockExtensions);
+                            ApplyBrowserPolicyToHive(Registry.Users, sid + "\\", path, blockExtensions, blockLocalCode);
                         }
                     }
                 }
@@ -3068,7 +3335,7 @@ namespace SchoolFilter.Controller
             }
             catch {}
 
-            // Enforce Mozilla Firefox proxy & DoH policies so Firefox cannot bypass Windows system proxy
+            // Enforce Mozilla Firefox proxy, DoH & local-code WebsiteFilter policies
             try
             {
                 using (RegistryKey ffKey = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Mozilla\Firefox"))
@@ -3095,10 +3362,38 @@ namespace SchoolFilter.Controller
                                     dohKey.SetValue("Locked", 1, RegistryValueKind.DWord);
                                 }
                             }
+                            try { ffKey.DeleteSubKeyTree("WebsiteFilter", false); } catch {}
+                            if (blockLocalCode)
+                            {
+                                using (RegistryKey wfKey = ffKey.CreateSubKey("WebsiteFilter"))
+                                {
+                                    if (wfKey != null)
+                                    {
+                                        WriteNumberedRegistryList(wfKey, "Block", new string[]
+                                        {
+                                            "file:///*",
+                                            "http://localhost/*",
+                                            "https://localhost/*",
+                                            "http://127.0.0.1/*",
+                                            "https://127.0.0.1/*",
+                                            "http://[::1]/*",
+                                            "https://[::1]/*",
+                                            "http://0.0.0.0/*",
+                                            "https://0.0.0.0/*"
+                                        });
+                                        WriteNumberedRegistryList(wfKey, "Exceptions", new string[]
+                                        {
+                                            "http://127.0.0.1:9999/*",
+                                            "http://127.0.0.1:9998/*"
+                                        });
+                                    }
+                                }
+                            }
                         }
                         else
                         {
                             ffKey.DeleteValue("DisableDeveloperTools", false);
+                            try { ffKey.DeleteSubKeyTree("WebsiteFilter", false); } catch {}
                             using (RegistryKey proxyKey = ffKey.CreateSubKey("Proxy"))
                             {
                                 if (proxyKey != null)
@@ -3123,7 +3418,7 @@ namespace SchoolFilter.Controller
             catch {}
         }
 
-        private static void ApplyBrowserPolicyToHive(RegistryKey root, string prefix, string policyPath, bool blockExtensions)
+        private static void ApplyBrowserPolicyToHive(RegistryKey root, string prefix, string policyPath, bool blockExtensions, bool blockLocalCode)
         {
             try
             {
@@ -3156,6 +3451,59 @@ namespace SchoolFilter.Controller
                                 allowKey.SetValue("1", "ghbmnnjooekpmoecnnnilnnbdlolhkhi", RegistryValueKind.String);
                             }
                         }
+
+                        if (blockLocalCode)
+                        {
+                            WriteNumberedRegistryList(key, "URLBlocklist", new string[]
+                            {
+                                "file://*",
+                                "data:*",
+                                "javascript:*",
+                                "view-source:*",
+                                "filesystem:*",
+                                "blob:null/*",
+                                "localhost",
+                                "127.0.0.1",
+                                "[::1]",
+                                "0.0.0.0",
+                                "*.local",
+                                "chrome://dino",
+                                "edge://surf",
+                                "chrome://extensions",
+                                "edge://extensions"
+                            });
+                            WriteNumberedRegistryList(key, "URLAllowlist", new string[]
+                            {
+                                "http://127.0.0.1:9999",
+                                "http://127.0.0.1:9999/*",
+                                "http://127.0.0.1:9998",
+                                "http://127.0.0.1:9998/*"
+                            });
+                            WriteNumberedRegistryList(key, "JavaScriptBlockedForUrls", new string[]
+                            {
+                                "file:///*",
+                                "http://localhost:*",
+                                "https://localhost:*",
+                                "http://127.0.0.1:*",
+                                "https://127.0.0.1:*",
+                                "http://[::1]:*",
+                                "https://[::1]:*",
+                                "http://0.0.0.0:*",
+                                "https://0.0.0.0:*"
+                            });
+                        }
+                        else
+                        {
+                            WriteNumberedRegistryList(key, "URLBlocklist", new string[]
+                            {
+                                "chrome://dino",
+                                "edge://surf",
+                                "chrome://extensions",
+                                "edge://extensions"
+                            });
+                            try { key.DeleteSubKeyTree("URLAllowlist", false); } catch {}
+                            try { key.DeleteSubKeyTree("JavaScriptBlockedForUrls", false); } catch {}
+                        }
                     }
                     else
                     {
@@ -3168,6 +3516,9 @@ namespace SchoolFilter.Controller
                         key.DeleteValue("BlockExternalExtensions", false);
                         key.DeleteValue("DeveloperToolsAvailability", false);
                         try { key.DeleteSubKeyTree("ExtensionInstallBlocklist", false); } catch {}
+                        try { key.DeleteSubKeyTree("URLBlocklist", false); } catch {}
+                        try { key.DeleteSubKeyTree("URLAllowlist", false); } catch {}
+                        try { key.DeleteSubKeyTree("JavaScriptBlockedForUrls", false); } catch {}
                     }
                 }
             }
@@ -3290,38 +3641,690 @@ namespace SchoolFilter.Controller
             return "";
         }
 
-        private static string DetectInstalledGameOrExtension(Process p, out bool isBrowserWindowOnly)
+        private static string GetWindowTitleByHandle(IntPtr hwnd)
+        {
+            try
+            {
+                if (hwnd == IntPtr.Zero) return "";
+                int len = GetWindowTextLength(hwnd);
+                if (len <= 0) return "";
+                StringBuilder sb = new StringBuilder(len + 1);
+                GetWindowText(hwnd, sb, sb.Capacity);
+                return sb.ToString();
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        private static string GetProcessCommandLineCached(Process p)
+        {
+            if (p == null) return "";
+            string cacheKey = p.Id.ToString();
+            try
+            {
+                cacheKey = p.Id.ToString() + ":" + p.StartTime.Ticks.ToString();
+            }
+            catch {}
+
+            lock (ProcessCommandLineCache)
+            {
+                string cached;
+                if (ProcessCommandLineCache.TryGetValue(cacheKey, out cached))
+                {
+                    return cached;
+                }
+            }
+
+            string cmdLine = "";
+            try
+            {
+                using (ManagementObjectSearcher searcher = new ManagementObjectSearcher("SELECT CommandLine FROM Win32_Process WHERE ProcessId = " + p.Id))
+                using (ManagementObjectCollection results = searcher.Get())
+                {
+                    foreach (ManagementBaseObject mo in results)
+                    {
+                        try
+                        {
+                            object val = mo["CommandLine"];
+                            if (val != null)
+                            {
+                                cmdLine = val.ToString();
+                                break;
+                            }
+                        }
+                        finally
+                        {
+                            try { mo.Dispose(); } catch {}
+                        }
+                    }
+                }
+            }
+            catch {}
+
+            lock (ProcessCommandLineCache)
+            {
+                if (ProcessCommandLineCache.Count > 400)
+                {
+                    ProcessCommandLineCache.Clear();
+                }
+                ProcessCommandLineCache[cacheKey] = cmdLine;
+            }
+            return cmdLine;
+        }
+
+        private static bool IsRemovableDrivePath(string filePath)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(filePath) || filePath.Length < 3 || filePath[1] != ':')
+                {
+                    return false;
+                }
+                char driveLetter = char.ToUpperInvariant(filePath[0]);
+                if (driveLetter == 'C') return false;
+                DriveInfo di = new DriveInfo(driveLetter.ToString());
+                return di.DriveType == DriveType.Removable;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsBrowserProcessName(string procName)
+        {
+            if (string.IsNullOrEmpty(procName)) return false;
+            string n = procName.ToLowerInvariant();
+            return (n == "chrome" || n == "msedge" || n == "brave" || n == "firefox" ||
+                    n == "opera" || n == "iexplore" || n == "chromium" || n == "vivaldi" ||
+                    n == "opera_gx" || n == "operagx" || n == "thorium" || n == "waterfox" ||
+                    n == "librewolf" || n == "floorp" || n == "yandex" || n == "zen");
+        }
+
+        private static bool IsHostInCurrentWhitelist(string host)
+        {
+            if (string.IsNullOrEmpty(host)) return false;
+            string h = host.Trim().ToLowerInvariant();
+            if (h == "sefitrailer.github.io") return true;
+            List<string> wl = CurrentRoomWhitelist;
+            if (wl == null) return false;
+            for (int i = 0; i < wl.Count; i++)
+            {
+                string dom = (wl[i] ?? "").Trim().ToLowerInvariant();
+                if (dom.StartsWith("*.")) dom = dom.Substring(2);
+                if (string.IsNullOrEmpty(dom)) continue;
+                if (h == dom || h.EndsWith("." + dom, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool IsSafeExtensionUrl(string lowerUrl)
+        {
+            foreach (string safeId in SafeGoogleDefaultExtensionIds)
+            {
+                if (lowerUrl.Contains("://" + safeId + "/") || lowerUrl.EndsWith("://" + safeId))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool EvaluateBrowserUrlForBlock(string rawUrl, bool blockLocalCode, bool isAddressBarFocused, out string blockedDisplayLabel, out bool isLocalCodeReason)
+        {
+            blockedDisplayLabel = "";
+            isLocalCodeReason = false;
+            if (string.IsNullOrEmpty(rawUrl)) return false;
+
+            string trimmed = rawUrl.Trim();
+            if (trimmed.Length < 3) return false;
+            string lower = trimmed.ToLowerInvariant();
+
+            // 1. Always block built-in browser games and unauthorized extensions when filter is active
+            if (lower.StartsWith("chrome://dino") || lower.StartsWith("edge://surf") ||
+                lower.StartsWith("chrome://extensions") || lower.StartsWith("edge://extensions") ||
+                lower.StartsWith("brave://extensions") || lower.StartsWith("about:addons") ||
+                lower.StartsWith("about:debugging"))
+            {
+                blockedDisplayLabel = trimmed;
+                isLocalCodeReason = false;
+                return true;
+            }
+
+            if (lower.StartsWith("chrome-extension://") || lower.StartsWith("extension://") || lower.StartsWith("moz-extension://"))
+            {
+                if (!IsSafeExtensionUrl(lower))
+                {
+                    blockedDisplayLabel = "תוסף דפדפן לא מורשה";
+                    isLocalCodeReason = false;
+                    return true;
+                }
+                return false;
+            }
+
+            if (!blockLocalCode)
+            {
+                return false;
+            }
+
+            // 2. Local file URLs (file://, file:/, C:\..., D:\..., \\server\...)
+            bool isWindowsDrivePath = (trimmed.Length >= 3 && char.IsLetter(trimmed[0]) && trimmed[1] == ':' && (trimmed[2] == '\\' || trimmed[2] == '/'));
+            bool isUncPath = trimmed.StartsWith("\\\\");
+            if (lower.StartsWith("file://") || lower.StartsWith("file:/") || isWindowsDrivePath || isUncPath)
+            {
+                string fileName = trimmed;
+                try
+                {
+                    string unescaped = Uri.UnescapeDataString(trimmed);
+                    int qIdx = unescaped.IndexOfAny(new char[] { '?', '#' });
+                    if (qIdx >= 0) unescaped = unescaped.Substring(0, qIdx);
+                    int lastSlash = unescaped.LastIndexOfAny(new char[] { '/', '\\' });
+                    if (lastSlash >= 0 && lastSlash + 1 < unescaped.Length)
+                    {
+                        fileName = unescaped.Substring(lastSlash + 1);
+                    }
+                }
+                catch {}
+                blockedDisplayLabel = "קובץ מקומי (" + fileName + ")";
+                isLocalCodeReason = true;
+                return true;
+            }
+
+            // 3. Inline/opaque local code schemes (data:, javascript:, view-source:, filesystem:, about:srcdoc)
+            if (lower.StartsWith("data:"))
+            {
+                blockedDisplayLabel = "קוד HTML מוטמע (data:)";
+                isLocalCodeReason = true;
+                return true;
+            }
+            if (lower.StartsWith("javascript:"))
+            {
+                blockedDisplayLabel = "הרצת סקריפט בדפדפן (javascript:)";
+                isLocalCodeReason = true;
+                return true;
+            }
+            if (lower.StartsWith("view-source:"))
+            {
+                blockedDisplayLabel = "קוד מקור (view-source:)";
+                isLocalCodeReason = true;
+                return true;
+            }
+            if (lower.StartsWith("filesystem:") || lower.StartsWith("about:srcdoc"))
+            {
+                blockedDisplayLabel = "קוד מקומי בדפדפן (" + (lower.StartsWith("filesystem:") ? "filesystem:" : "about:srcdoc") + ")";
+                isLocalCodeReason = true;
+                return true;
+            }
+
+            // 4. Blob URLs: allow only blobs originating from whitelisted https domains; block opaque/local blobs
+            if (lower.StartsWith("blob:"))
+            {
+                if (lower.StartsWith("blob:null") || lower.StartsWith("blob:file:"))
+                {
+                    blockedDisplayLabel = "קוד מקומי (blob:null)";
+                    isLocalCodeReason = true;
+                    return true;
+                }
+                string inner = trimmed.Substring(5);
+                Uri innerUri;
+                if (Uri.TryCreate(inner, UriKind.Absolute, out innerUri))
+                {
+                    string innerHost = (innerUri.Host ?? "").ToLowerInvariant();
+                    if (IsPrivateOrLoopbackHost(innerHost) && !IsHostInCurrentWhitelist(innerHost))
+                    {
+                        blockedDisplayLabel = "קוד מקומי (blob://" + innerHost + ")";
+                        isLocalCodeReason = true;
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            // 5. Localhost / Loopback / Private LAN HTTP servers (handles Chrome hiding "http://")
+            if (trimmed.IndexOf(' ') >= 0) return false;
+            if (isAddressBarFocused && trimmed.IndexOf("://") < 0 && trimmed.IndexOf(':') < 0 && trimmed.IndexOf('/') < 0)
+            {
+                return false;
+            }
+
+            string candidateUrl = trimmed.Contains("://") ? trimmed : ("http://" + trimmed);
+            Uri parsedUri;
+            if (Uri.TryCreate(candidateUrl, UriKind.Absolute, out parsedUri))
+            {
+                string scheme = (parsedUri.Scheme ?? "").ToLowerInvariant();
+                if (scheme == "http" || scheme == "https")
+                {
+                    string host = (parsedUri.Host ?? "").ToLowerInvariant();
+                    int port = parsedUri.Port;
+
+                    // Always allow SchoolFilter's own local info page & PAC endpoint
+                    if ((host == "127.0.0.1" || host == "localhost") && (port == 9999 || port == 9998 || port == ActiveSinkholePort))
+                    {
+                        return false;
+                    }
+                    // Always allow Veyon ports
+                    if (port == 11100 || port == 11400)
+                    {
+                        return false;
+                    }
+                    if (IsHostInCurrentWhitelist(host))
+                    {
+                        return false;
+                    }
+
+                    if (IsPrivateOrLoopbackHost(host) || host == "0.0.0.0" || host.EndsWith(".local"))
+                    {
+                        if (!isAddressBarFocused || trimmed.Contains("://") || trimmed.Contains(":") || trimmed.Contains("/"))
+                        {
+                            string portStr = parsedUri.IsDefaultPort ? "" : (":" + port.ToString());
+                            blockedDisplayLabel = "שרת מקומי (" + host + portStr + ")";
+                            isLocalCodeReason = true;
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static void EnforceBrowserActiveTabLocalCodeBlock(bool blockLocalCode)
+        {
+            if (WindowsIdentity.GetCurrent().IsSystem) return;
+
+            try
+            {
+                IntPtr hwnd = GetForegroundWindow();
+                if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd)) return;
+
+                uint pid;
+                GetWindowThreadProcessId(hwnd, out pid);
+                if (pid == 0) return;
+
+                string procName = "";
+                try
+                {
+                    using (Process p = Process.GetProcessById((int)pid))
+                    {
+                        procName = p.ProcessName ?? "";
+                    }
+                }
+                catch
+                {
+                    return;
+                }
+
+                if (!IsBrowserProcessName(procName)) return;
+
+                string activeUrl = null;
+                bool isAddressBarFocused = false;
+                AutomationElement selectedTabCloseBtn = null;
+
+                try
+                {
+                    AutomationElement root = AutomationElement.FromHandle(hwnd);
+                    if (root != null)
+                    {
+                        TreeWalker walker = TreeWalker.ControlViewWalker;
+                        Queue<KeyValuePair<AutomationElement, int>> queue = new Queue<KeyValuePair<AutomationElement, int>>();
+                        queue.Enqueue(new KeyValuePair<AutomationElement, int>(root, 0));
+                        int visited = 0;
+
+                        while (queue.Count > 0 && visited < 420)
+                        {
+                            KeyValuePair<AutomationElement, int> item = queue.Dequeue();
+                            AutomationElement el = item.Key;
+                            int depth = item.Value;
+                            visited++;
+
+                            try
+                            {
+                                ControlType ct = el.Current.ControlType;
+                                if (ct == ControlType.Document) continue;
+
+                                string cls = el.Current.ClassName ?? "";
+                                if (string.Equals(cls, "Chrome_RenderWidgetHostHWND", StringComparison.OrdinalIgnoreCase)) continue;
+
+                                if (ct == ControlType.Edit && activeUrl == null)
+                                {
+                                    object vpObj;
+                                    if (el.TryGetCurrentPattern(ValuePattern.Pattern, out vpObj))
+                                    {
+                                        ValuePattern vp = (ValuePattern)vpObj;
+                                        string name = (el.Current.Name ?? "").ToLowerInvariant();
+                                        string aid = (el.Current.AutomationId ?? "").ToLowerInvariant();
+                                        string accessKey = (el.Current.AccessKey ?? "").ToLowerInvariant();
+                                        string val = vp.Current.Value ?? "";
+
+                                        bool looksLikeAddressBar =
+                                            aid.Contains("urlbar") || aid.Contains("address") || aid.Contains("omnibox") || aid == "view_1022" ||
+                                            name.Contains("address") || name.Contains("כתובת") || name.Contains("url") ||
+                                            name.Contains("location") || name.Contains("search or enter") || name.Contains("חפש או הזן") ||
+                                            accessKey.Contains("ctrl+l") || accessKey.Contains("alt+d") ||
+                                            val.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ||
+                                            val.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
+                                            val.StartsWith("blob:", StringComparison.OrdinalIgnoreCase) ||
+                                            val.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                                            val.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                                            val.StartsWith("chrome://", StringComparison.OrdinalIgnoreCase) ||
+                                            val.StartsWith("edge://", StringComparison.OrdinalIgnoreCase) ||
+                                            val.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) ||
+                                            val.StartsWith("127.", StringComparison.OrdinalIgnoreCase);
+
+                                        if (looksLikeAddressBar && !string.IsNullOrEmpty(val))
+                                        {
+                                            activeUrl = val;
+                                            isAddressBarFocused = el.Current.HasKeyboardFocus;
+                                        }
+                                    }
+                                }
+                                else if (ct == ControlType.TabItem && selectedTabCloseBtn == null)
+                                {
+                                    object spObj;
+                                    if (el.TryGetCurrentPattern(SelectionItemPattern.Pattern, out spObj))
+                                    {
+                                        SelectionItemPattern sp = (SelectionItemPattern)spObj;
+                                        if (sp.Current.IsSelected)
+                                        {
+                                            AutomationElement tabChild = walker.GetFirstChild(el);
+                                            while (tabChild != null)
+                                            {
+                                                try
+                                                {
+                                                    if (tabChild.Current.ControlType == ControlType.Button)
+                                                    {
+                                                        object invObj;
+                                                        if (tabChild.TryGetCurrentPattern(InvokePattern.Pattern, out invObj))
+                                                        {
+                                                            selectedTabCloseBtn = tabChild;
+                                                            break;
+                                                        }
+                                                    }
+                                                }
+                                                catch {}
+                                                tabChild = walker.GetNextSibling(tabChild);
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (activeUrl != null && selectedTabCloseBtn != null)
+                                {
+                                    break;
+                                }
+
+                                if (depth < 10)
+                                {
+                                    AutomationElement child = walker.GetFirstChild(el);
+                                    while (child != null)
+                                    {
+                                        queue.Enqueue(new KeyValuePair<AutomationElement, int>(child, depth + 1));
+                                        child = walker.GetNextSibling(child);
+                                    }
+                                }
+                            }
+                            catch {}
+                        }
+                    }
+                }
+                catch {}
+
+                string blockedLabel;
+                bool isLocalReason;
+                if (!string.IsNullOrEmpty(activeUrl) &&
+                    EvaluateBrowserUrlForBlock(activeUrl, blockLocalCode, isAddressBarFocused, out blockedLabel, out isLocalReason))
+                {
+                    bool closedTab = false;
+                    if (selectedTabCloseBtn != null)
+                    {
+                        try
+                        {
+                            object invObj;
+                            if (selectedTabCloseBtn.TryGetCurrentPattern(InvokePattern.Pattern, out invObj))
+                            {
+                                ((InvokePattern)invObj).Invoke();
+                                closedTab = true;
+                            }
+                        }
+                        catch {}
+                    }
+
+                    if (!closedTab)
+                    {
+                        PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                    }
+
+                    TriggerPopupNotification(blockedLabel, isLocalReason ? "local" : "game");
+                    return;
+                }
+
+                // Fallback title check on the actual foreground browser window (catches fullscreen/kiosk/unreadable offline games)
+                string winTitle = GetWindowTitleByHandle(hwnd);
+                if (!string.IsNullOrEmpty(winTitle))
+                {
+                    // Avoid false-positives if we already confirmed the tab is on an allowed web domain
+                    bool confirmedAllowedWebSite = false;
+                    if (!string.IsNullOrEmpty(activeUrl))
+                    {
+                        string checkU = activeUrl.Contains("://") ? activeUrl : ("https://" + activeUrl);
+                        Uri u;
+                        if (Uri.TryCreate(checkU, UriKind.Absolute, out u) && IsHostInCurrentWhitelist(u.Host))
+                        {
+                            confirmedAllowedWebSite = true;
+                        }
+                    }
+
+                    if (!confirmedAllowedWebSite)
+                    {
+                        string lowerTitle = winTitle.ToLowerInvariant();
+                        foreach (string kw in BrowserOfflineGameTitleKeywords)
+                        {
+                            if (lowerTitle.Contains(kw))
+                            {
+                                bool closedTab = false;
+                                if (selectedTabCloseBtn != null)
+                                {
+                                    try
+                                    {
+                                        object invObj;
+                                        if (selectedTabCloseBtn.TryGetCurrentPattern(InvokePattern.Pattern, out invObj))
+                                        {
+                                            ((InvokePattern)invObj).Invoke();
+                                            closedTab = true;
+                                        }
+                                    }
+                                    catch {}
+                                }
+                                if (!closedTab)
+                                {
+                                    PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                                }
+                                TriggerPopupNotification("משחק/תוסף בדפדפן (" + winTitle + ")", "game");
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+            catch {}
+        }
+
+        private static bool HasLoadedGameModule(Process p)
+        {
+            try
+            {
+                foreach (ProcessModule mod in p.Modules)
+                {
+                    string modName = (mod.ModuleName ?? "").ToLowerInvariant();
+                    if (modName == "sdl2.dll" || modName == "sdl.dll" || modName == "sdl3.dll" ||
+                        modName.Contains("pygame") || modName == "glfw3.dll" || modName == "raylib.dll" ||
+                        modName == "openal32.dll" || modName == "unityplayer.dll" || modName == "nw.dll" ||
+                        modName == "love.dll" || modName.StartsWith("sfml-graphics") || modName.StartsWith("alleg"))
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch {}
+            return false;
+        }
+
+        private static string DetectInstalledGameOrExtension(Process p, bool blockLocalCode, out bool isBrowserWindowOnly, out bool isLocalCodeBlock)
         {
             isBrowserWindowOnly = false;
+            isLocalCodeBlock = false;
             string procName = p.ProcessName ?? "";
             if (string.IsNullOrEmpty(procName)) return null;
 
             string title = "";
             try { title = p.MainWindowTitle ?? ""; } catch {}
+            string lowerTitle = title.ToLowerInvariant();
 
-            // 1. Direct known game process names
+            // 1. Direct known game / emulator / unmanaged gaming browser process names
             string knownGameName;
             if (BlockedGameProcesses.TryGetValue(procName, out knownGameName))
             {
                 return knownGameName;
             }
 
-            // 2. Java-based games (Minecraft, etc.)
+            // 1b. Local HTML Application & Script Hosts (must run BEFORE C:\Windows\ exclusion!)
+            if (blockLocalCode)
+            {
+                if (string.Equals(procName, "mshta", StringComparison.OrdinalIgnoreCase))
+                {
+                    isLocalCodeBlock = true;
+                    return "קובץ HTML מקומי (mshta / HTA)";
+                }
+
+                if (string.Equals(procName, "hh", StringComparison.OrdinalIgnoreCase))
+                {
+                    string hhCmd = GetProcessCommandLineCached(p).ToLowerInvariant();
+                    if (!string.IsNullOrEmpty(hhCmd) && !hhCmd.Contains("\\windows\\help\\") &&
+                        (hhCmd.Contains(".chm") || hhCmd.Contains("\\users\\") || hhCmd.Contains("file:")))
+                    {
+                        isLocalCodeBlock = true;
+                        return "קובץ HTML ארוז (CHM)";
+                    }
+                }
+
+                if (string.Equals(procName, "wscript", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(procName, "cscript", StringComparison.OrdinalIgnoreCase))
+                {
+                    string scrCmd = GetProcessCommandLineCached(p).ToLowerInvariant();
+                    if (!string.IsNullOrEmpty(scrCmd) &&
+                        (scrCmd.Contains("\\users\\") || scrCmd.Contains("\\desktop\\") ||
+                         scrCmd.Contains("\\downloads\\") || scrCmd.Contains("\\documents\\") ||
+                         scrCmd.Contains("\\temp\\") || scrCmd.Contains("d:\\") || scrCmd.Contains("e:\\") || scrCmd.Contains("f:\\")))
+                    {
+                        isLocalCodeBlock = true;
+                        return "סקריפט מקומי (" + procName + ")";
+                    }
+                }
+
+                if (string.Equals(procName, "caddy", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(procName, "nginx", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(procName, "httpd", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(procName, "miniserve", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(procName, "hfs", StringComparison.OrdinalIgnoreCase))
+                {
+                    isLocalCodeBlock = true;
+                    return "שרת מקומי (" + procName + ")";
+                }
+            }
+
+            // 2. Java-based games (Minecraft, LWJGL, libGDX, or any Java game window)
             if (string.Equals(procName, "javaw", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(procName, "java", StringComparison.OrdinalIgnoreCase))
             {
-                if (title.IndexOf("Minecraft", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    title.IndexOf("Lunar Client", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    title.IndexOf("Badlion", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    title.IndexOf("TLauncher", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    title.IndexOf("Feather Client", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    title.IndexOf("Salwyrr", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    title.IndexOf("Prism", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    title.IndexOf("OptiFine", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    title.IndexOf("Forge", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    title.IndexOf("Fabric", StringComparison.OrdinalIgnoreCase) >= 0)
+                if (lowerTitle.Contains("minecraft") ||
+                    lowerTitle.Contains("lunar client") ||
+                    lowerTitle.Contains("badlion") ||
+                    lowerTitle.Contains("tlauncher") ||
+                    lowerTitle.Contains("feather client") ||
+                    lowerTitle.Contains("salwyrr") ||
+                    lowerTitle.Contains("prism") ||
+                    lowerTitle.Contains("optifine") ||
+                    lowerTitle.Contains("forge") ||
+                    lowerTitle.Contains("fabric"))
                 {
                     return "Minecraft";
+                }
+                if (!string.IsNullOrEmpty(lowerTitle))
+                {
+                    foreach (string kw in GameWindowTitleKeywords)
+                    {
+                        if (lowerTitle.Contains(kw))
+                        {
+                            return "משחק Java (" + title + ")";
+                        }
+                    }
+                }
+                string javaCmd = GetProcessCommandLineCached(p).ToLowerInvariant();
+                if (!string.IsNullOrEmpty(javaCmd) &&
+                    (javaCmd.Contains("minecraft") || javaCmd.Contains("lwjgl") || javaCmd.Contains("libgdx") ||
+                     javaCmd.Contains("tlauncher") || javaCmd.Contains("jmonkey")))
+                {
+                    return "משחק Java (" + (!string.IsNullOrEmpty(title) ? title : "Minecraft/Java") + ")";
+                }
+                return null;
+            }
+
+            // 2b. Python / Node / Deno / Bun / PHP / Ruby local games & local web servers
+            if (string.Equals(procName, "python", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(procName, "pythonw", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(procName, "py", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(procName, "node", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(procName, "deno", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(procName, "bun", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(procName, "php", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(procName, "ruby", StringComparison.OrdinalIgnoreCase))
+            {
+                string rtCmd = GetProcessCommandLineCached(p).ToLowerInvariant();
+                bool isPython = procName.StartsWith("py", StringComparison.OrdinalIgnoreCase);
+
+                // Always block Python/Node games (even when blockLocalCode is off)
+                if (!string.IsNullOrEmpty(lowerTitle))
+                {
+                    foreach (string kw in GameWindowTitleKeywords)
+                    {
+                        if (lowerTitle.Contains(kw))
+                        {
+                            return "משחק קוד (" + title + ")";
+                        }
+                    }
+                }
+                if (isPython && (rtCmd.Contains("pygame") || rtCmd.Contains("ursina") || rtCmd.Contains("pyglet") ||
+                                 rtCmd.Contains("arcade") || HasLoadedGameModule(p)))
+                {
+                    return "משחק Python (" + (!string.IsNullOrEmpty(title) ? title : "Pygame") + ")";
+                }
+
+                // When blockLocalCode is enabled, block local HTTP servers & local GUI script apps
+                if (blockLocalCode)
+                {
+                    if (!string.IsNullOrEmpty(rtCmd) &&
+                        (rtCmd.Contains("http.server") || rtCmd.Contains("simplehttpserver") ||
+                         rtCmd.Contains("live-server") || rtCmd.Contains("http-server") ||
+                         rtCmd.Contains("flask") || rtCmd.Contains("uvicorn") ||
+                         rtCmd.Contains("manage.py runserver") || rtCmd.Contains(" -s ") ||
+                         rtCmd.Contains("vite") || rtCmd.Contains("webpack") ||
+                         rtCmd.Contains("parcel") || rtCmd.Contains("npx serve") ||
+                         rtCmd.Contains("-run -e httpd")))
+                    {
+                        isLocalCodeBlock = true;
+                        return "שרת מקומי (" + procName + ")";
+                    }
+
+                    if (isPython && p.MainWindowHandle != IntPtr.Zero)
+                    {
+                        isLocalCodeBlock = true;
+                        return "אפליקציית קוד מקומי (" + (!string.IsNullOrEmpty(title) ? title : procName) + ")";
+                    }
                 }
                 return null;
             }
@@ -3329,9 +4332,8 @@ namespace SchoolFilter.Controller
             // Special check for UWP container ApplicationFrameHost (gracefully close store/game frame)
             if (string.Equals(procName, "ApplicationFrameHost", StringComparison.OrdinalIgnoreCase))
             {
-                if (!string.IsNullOrEmpty(title))
+                if (!string.IsNullOrEmpty(lowerTitle))
                 {
-                    string lowerTitle = title.ToLowerInvariant();
                     if (lowerTitle.Contains("חנות") || lowerTitle.Contains("microsoft store") ||
                         lowerTitle.Contains("asphalt") || lowerTitle.Contains("legends unite"))
                     {
@@ -3364,6 +4366,15 @@ namespace SchoolFilter.Controller
                     return null;
                 }
 
+                // Removable USB drive executables blocked when blockLocalCode is enabled (prevents portable games/browsers/HTML apps from USB)
+                if (blockLocalCode && IsRemovableDrivePath(exePath) &&
+                    !procName.Equals("SchoolFilter_Setup", StringComparison.OrdinalIgnoreCase) &&
+                    !procName.Equals("SchoolFilterCtl", StringComparison.OrdinalIgnoreCase))
+                {
+                    isLocalCodeBlock = true;
+                    return "תוכנה מדיסק-און-קי (" + (!string.IsNullOrEmpty(title) ? title : procName) + ")";
+                }
+
                 // Microsoft Store (UWP / WindowsApps) game packages
                 if (lowerPath.Contains("\\windowsapps\\"))
                 {
@@ -3381,7 +4392,9 @@ namespace SchoolFilter.Controller
                         lowerPath.Contains("\\microsoft.yourphone") ||
                         lowerPath.Contains("\\microsoft.ui.xaml") ||
                         lowerPath.Contains("\\microsoft.vclibs") ||
-                        lowerPath.Contains("\\microsoft.net.native"))
+                        lowerPath.Contains("\\microsoft.net.native") ||
+                        lowerPath.Contains("\\microsoft.office") ||
+                        lowerPath.Contains("\\microsoft.whiteboard"))
                     {
                         return null;
                     }
@@ -3409,7 +4422,40 @@ namespace SchoolFilter.Controller
                         lowerPath.Contains("forza") ||
                         lowerPath.Contains("solitaire") ||
                         lowerPath.Contains("minesweeper") ||
-                        lowerPath.Contains("xbox"))
+                        lowerPath.Contains("mahjong") ||
+                        lowerPath.Contains("xbox") ||
+                        lowerPath.Contains("zynga") ||
+                        lowerPath.Contains("miniclip") ||
+                        lowerPath.Contains("outfit7") ||
+                        lowerPath.Contains("kiloo") ||
+                        lowerPath.Contains("sybo") ||
+                        lowerPath.Contains("zeptolab") ||
+                        lowerPath.Contains("mojang") ||
+                        lowerPath.Contains("innersloth") ||
+                        lowerPath.Contains("ubisoft") ||
+                        lowerPath.Contains("activision") ||
+                        lowerPath.Contains("epicgames") ||
+                        lowerPath.Contains("riotgames") ||
+                        lowerPath.Contains("mihoyo") ||
+                        lowerPath.Contains("hoyoverse") ||
+                        lowerPath.Contains("netease") ||
+                        lowerPath.Contains("voodoo") ||
+                        lowerPath.Contains("ketchapp") ||
+                        lowerPath.Contains("halfbrick") ||
+                        lowerPath.Contains("imangi") ||
+                        lowerPath.Contains("playtika") ||
+                        lowerPath.Contains("moonactive") ||
+                        lowerPath.Contains("scopely") ||
+                        lowerPath.Contains("crazygames") ||
+                        lowerPath.Contains("poki") ||
+                        lowerPath.Contains("sudoku") ||
+                        lowerPath.Contains("chess") ||
+                        lowerPath.Contains("arcade") ||
+                        lowerPath.Contains("racing") ||
+                        lowerPath.Contains("shooter") ||
+                        lowerPath.Contains("zombie") ||
+                        lowerPath.Contains("tycoon") ||
+                        lowerPath.Contains("puzzle"))
                     {
                         return !string.IsNullOrEmpty(title) ? title : procName;
                     }
@@ -3473,9 +4519,27 @@ namespace SchoolFilter.Controller
                              File.Exists(Path.Combine(exeDir, "SDL.dll")) ||
                              File.Exists(Path.Combine(exeDir, "d3dx9_43.dll")) ||
                              File.Exists(Path.Combine(exeDir, "xinput1_3.dll")) ||
+                             File.Exists(Path.Combine(exeDir, "xinput1_4.dll")) ||
                              File.Exists(Path.Combine(exeDir, "physxloader.dll"))))
                         {
                             return !string.IsNullOrEmpty(title) ? title : procName;
+                        }
+
+                        // Packaged local HTML apps (Electron / NW.js / WebView2 / CEF / Tauri wrappers outside Program Files)
+                        if (blockLocalCode &&
+                            !SafeNonGameProcesses.Contains(procName) &&
+                            !lowerPath.Contains("\\program files\\") &&
+                            !lowerPath.Contains("\\program files (x86)\\"))
+                        {
+                            if (File.Exists(Path.Combine(exeDir, @"resources\app.asar")) ||
+                                File.Exists(Path.Combine(exeDir, @"resources\app\index.html")) ||
+                                File.Exists(Path.Combine(exeDir, "index.html")) ||
+                                File.Exists(Path.Combine(exeDir, "WebView2Loader.dll")) ||
+                                File.Exists(Path.Combine(exeDir, "libcef.dll")))
+                            {
+                                isLocalCodeBlock = true;
+                                return "אפליקציית HTML מקומית (" + (!string.IsNullOrEmpty(title) ? title : procName) + ")";
+                            }
                         }
                     }
                 }
@@ -3489,18 +4553,54 @@ namespace SchoolFilter.Controller
                         return !string.IsNullOrEmpty(title) ? title : procName;
                     }
                 }
+
+                // 6b. Portable browsers launched from Downloads/Desktop/Temp (bypass enterprise policies)
+                if (blockLocalCode && IsBrowserProcessName(procName) &&
+                    (lowerPath.Contains("\\downloads\\") || lowerPath.Contains("\\desktop\\") ||
+                     lowerPath.Contains("\\temp\\") || lowerPath.Contains("\\documents\\")))
+                {
+                    isLocalCodeBlock = true;
+                    return "דפדפן נייד לא מורשה (" + procName + ")";
+                }
+
+                // 6c. Unknown custom GUI executables launched from Downloads/Desktop/Documents/Temp when blockLocalCode is enabled
+                if (blockLocalCode &&
+                    !SafeNonGameProcesses.Contains(procName) &&
+                    p.MainWindowHandle != IntPtr.Zero &&
+                    (lowerPath.Contains("\\downloads\\") || lowerPath.Contains("\\desktop\\") ||
+                     lowerPath.Contains("\\temp\\") || lowerPath.Contains("\\documents\\")))
+                {
+                    isLocalCodeBlock = true;
+                    return "הרצת קובץ מקומי לא מורשה (" + (!string.IsNullOrEmpty(title) ? title : procName) + ")";
+                }
             }
 
-            // 7. Check browser windows for offline/extension games or chrome://extensions
+            // 7. Check browsers for bypass command-line flags (--app=file://, --load-extension) & offline/extension game titles
             if (string.Equals(procName, "chrome", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(procName, "msedge", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(procName, "brave", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(procName, "opera", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(procName, "firefox", StringComparison.OrdinalIgnoreCase))
             {
-                if (!string.IsNullOrEmpty(title))
+                if (blockLocalCode)
                 {
-                    string lowerTitle = title.ToLowerInvariant();
+                    string browserCmd = GetProcessCommandLineCached(p).ToLowerInvariant();
+                    if (!string.IsNullOrEmpty(browserCmd) &&
+                        (browserCmd.Contains("--load-extension") ||
+                         browserCmd.Contains("--disable-extensions-except") ||
+                         browserCmd.Contains("--app=file:") ||
+                         browserCmd.Contains("--app=data:") ||
+                         browserCmd.Contains("--app=http://localhost") ||
+                         browserCmd.Contains("--app=http://127.")))
+                    {
+                        isLocalCodeBlock = true;
+                        isBrowserWindowOnly = (p.MainWindowHandle != IntPtr.Zero);
+                        return "הרצת אפליקציית HTML / תוסף בדפדפן (" + procName + ")";
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(lowerTitle))
+                {
                     foreach (string kw in BrowserOfflineGameTitleKeywords)
                     {
                         if (lowerTitle.Contains(kw))
@@ -3520,9 +4620,8 @@ namespace SchoolFilter.Controller
             }
 
             // 9. Check window title of any desktop / UWP process against known game titles
-            if (!string.IsNullOrEmpty(title))
+            if (!string.IsNullOrEmpty(lowerTitle))
             {
-                string lowerTitle = title.ToLowerInvariant();
                 foreach (string kw in GameWindowTitleKeywords)
                 {
                     if (lowerTitle.Contains(kw))
@@ -3532,29 +4631,42 @@ namespace SchoolFilter.Controller
                 }
             }
 
+            // 10. Check loaded modules of any unknown visible GUI window for game engines
+            if (p.MainWindowHandle != IntPtr.Zero && HasLoadedGameModule(p))
+            {
+                return "משחק (" + (!string.IsNullOrEmpty(title) ? title : procName) + ")";
+            }
+
             return null;
         }
 
         private static void RecordOrShowKilledGame(string gameDisplayName)
         {
+            RecordOrShowKilledGame(gameDisplayName, "game");
+        }
+
+        private static void RecordOrShowKilledGame(string gameDisplayName, string mode)
+        {
+            string safeMode = (mode == "local") ? "local" : "game";
             if (WindowsIdentity.GetCurrent().IsSystem)
             {
                 try
                 {
                     if (!Directory.Exists(DataDir)) Directory.CreateDirectory(DataDir);
                     long nowSec = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
-                    File.WriteAllText(LastKilledGameFilePath, nowSec.ToString() + "|" + gameDisplayName, Encoding.UTF8);
+                    File.WriteAllText(LastKilledGameFilePath, nowSec.ToString() + "|" + safeMode + "|" + gameDisplayName, Encoding.UTF8);
                 }
                 catch {}
             }
             else
             {
-                TriggerPopupNotification(gameDisplayName, true);
+                TriggerPopupNotification(gameDisplayName, safeMode);
             }
         }
 
         private static void CheckAndNotifySystemKilledGame()
         {
+            if (WindowsIdentity.GetCurrent().IsSystem) return;
             try
             {
                 if (File.Exists(LastKilledGameFilePath))
@@ -3564,6 +4676,7 @@ namespace SchoolFilter.Controller
                     {
                         LastSeenKilledGameToken = raw;
                         string killedGame = raw;
+                        string notifyMode = "game";
                         int pipeIdx = raw.IndexOf('|');
                         if (pipeIdx > 0)
                         {
@@ -3571,14 +4684,28 @@ namespace SchoolFilter.Controller
                             long nowSec = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
                             if (long.TryParse(raw.Substring(0, pipeIdx), out eventSec))
                             {
-                                // Only notify if the game was killed within the last 15 seconds
+                                // Only notify if blocked within the last 15 seconds
                                 if (Math.Abs(nowSec - eventSec) > 15) return;
                             }
-                            killedGame = raw.Substring(pipeIdx + 1).Trim();
+                            string rest = raw.Substring(pipeIdx + 1).Trim();
+                            if (rest.StartsWith("local|", StringComparison.OrdinalIgnoreCase))
+                            {
+                                notifyMode = "local";
+                                killedGame = rest.Substring(6).Trim();
+                            }
+                            else if (rest.StartsWith("game|", StringComparison.OrdinalIgnoreCase))
+                            {
+                                notifyMode = "game";
+                                killedGame = rest.Substring(5).Trim();
+                            }
+                            else
+                            {
+                                killedGame = rest;
+                            }
                         }
                         if (!string.IsNullOrEmpty(killedGame))
                         {
-                            TriggerPopupNotification(killedGame, true);
+                            TriggerPopupNotification(killedGame, notifyMode);
                         }
                     }
                 }
@@ -3586,7 +4713,64 @@ namespace SchoolFilter.Controller
             catch {}
         }
 
-        private static void EnforceInstalledGameBlock()
+        private static void EnforceVisibleGameWindows()
+        {
+            if (WindowsIdentity.GetCurrent().IsSystem) return;
+            try
+            {
+                EnumWindows(delegate(IntPtr hwnd, IntPtr lParam)
+                {
+                    try
+                    {
+                        if (!IsWindowVisible(hwnd)) return true;
+                        string winTitle = GetWindowTitleByHandle(hwnd);
+                        if (string.IsNullOrEmpty(winTitle)) return true;
+
+                        uint pid;
+                        GetWindowThreadProcessId(hwnd, out pid);
+                        if (pid <= 4) return true;
+
+                        string procName = "";
+                        try
+                        {
+                            using (Process p = Process.GetProcessById((int)pid))
+                            {
+                                procName = p.ProcessName ?? "";
+                            }
+                        }
+                        catch { return true; }
+
+                        if (string.Equals(procName, "ApplicationFrameHost", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string lowerTitle = winTitle.ToLowerInvariant();
+                            bool match = lowerTitle.Contains("חנות") || lowerTitle.Contains("microsoft store") ||
+                                         lowerTitle.Contains("asphalt") || lowerTitle.Contains("legends unite");
+                            if (!match)
+                            {
+                                foreach (string kw in GameWindowTitleKeywords)
+                                {
+                                    if (lowerTitle.Contains(kw))
+                                    {
+                                        match = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (match)
+                            {
+                                PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                                RecordOrShowKilledGame("חלון חנות/משחק (" + winTitle + ")", "game");
+                            }
+                        }
+                    }
+                    catch {}
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch {}
+        }
+
+        private static void EnforceInstalledGameBlock(bool blockLocalCode)
         {
             try
             {
@@ -3599,7 +4783,8 @@ namespace SchoolFilter.Controller
                         if (p.Id <= 4 || p.Id == currentPid) continue;
 
                         bool isBrowserWindowOnly;
-                        string gameDisplayName = DetectInstalledGameOrExtension(p, out isBrowserWindowOnly);
+                        bool isLocalCodeBlock;
+                        string gameDisplayName = DetectInstalledGameOrExtension(p, blockLocalCode, out isBrowserWindowOnly, out isLocalCodeBlock);
 
                         if (!string.IsNullOrEmpty(gameDisplayName))
                         {
@@ -3631,7 +4816,7 @@ namespace SchoolFilter.Controller
                                     catch {}
                                 }
                             }
-                            RecordOrShowKilledGame(gameDisplayName);
+                            RecordOrShowKilledGame(gameDisplayName, isLocalCodeBlock ? "local" : "game");
                         }
                     }
                     catch {}
@@ -3640,6 +4825,8 @@ namespace SchoolFilter.Controller
                         try { p.Dispose(); } catch {}
                     }
                 }
+
+                EnforceVisibleGameWindows();
             }
             catch {}
         }
@@ -3661,8 +4848,18 @@ namespace SchoolFilter.Controller
                     if (parts.Length >= 2)
                     {
                         string hostPort = parts[1].Trim();
-                        int colonIdx = hostPort.IndexOf(':');
-                        return (colonIdx > 0) ? hostPort.Substring(0, colonIdx) : hostPort;
+                        int colonIdx = hostPort.LastIndexOf(':');
+                        if (colonIdx > 0)
+                        {
+                            string h = hostPort.Substring(0, colonIdx);
+                            string pStr = hostPort.Substring(colonIdx + 1);
+                            if ((h == "127.0.0.1" || h == "localhost") && pStr != "9999" && pStr != "9998")
+                            {
+                                return hostPort;
+                            }
+                            return h;
+                        }
+                        return hostPort;
                     }
                 }
 
@@ -3685,11 +4882,16 @@ namespace SchoolFilter.Controller
                     if (line.StartsWith("Host:", StringComparison.OrdinalIgnoreCase))
                     {
                         string host = line.Substring(5).Trim();
-                        int colonIdx = host.IndexOf(':');
+                        int colonIdx = host.LastIndexOf(':');
                         string cleanHost = (colonIdx > 0) ? host.Substring(0, colonIdx) : host;
+                        string portPart = (colonIdx > 0) ? host.Substring(colonIdx + 1) : "";
                         if (cleanHost != "127.0.0.1" && cleanHost != "localhost")
                         {
                             return cleanHost;
+                        }
+                        if (portPart != "9999" && portPart != "9998" && portPart != ActiveSinkholePort.ToString())
+                        {
+                            return host;
                         }
                     }
                 }
@@ -3713,6 +4915,24 @@ namespace SchoolFilter.Controller
 
                 if (string.IsNullOrEmpty(cleanDomain)) return;
 
+                // If blocking local code, explicitly notify when a local/LAN server is blocked by PAC sinkhole
+                string hostOnly = cleanDomain;
+                int cIdx = hostOnly.LastIndexOf(':');
+                if (cIdx > 0 && !hostOnly.EndsWith("]"))
+                {
+                    hostOnly = hostOnly.Substring(0, cIdx);
+                }
+                if (IsBlockLocalCodeCurrentlyEnforced &&
+                    (IsPrivateOrLoopbackHost(hostOnly) || hostOnly == "0.0.0.0" || hostOnly.EndsWith(".local")))
+                {
+                    if (!(cleanDomain == "127.0.0.1:9999" || cleanDomain == "127.0.0.1:9998" ||
+                          cleanDomain == "localhost:9999" || cleanDomain == "localhost:9998"))
+                    {
+                        TriggerPopupNotification("שרת מקומי (" + cleanDomain + ")", "local");
+                    }
+                    return;
+                }
+
                 foreach (string ignored in SilentTelemetryDomains)
                 {
                     if (cleanDomain == ignored || cleanDomain.EndsWith("." + ignored, StringComparison.OrdinalIgnoreCase))
@@ -3721,7 +4941,7 @@ namespace SchoolFilter.Controller
                     }
                 }
 
-                TriggerPopupNotification(cleanDomain, false);
+                TriggerPopupNotification(cleanDomain, "web");
             }
             catch {}
         }
@@ -3739,9 +4959,7 @@ namespace SchoolFilter.Controller
 
                 using (Process p = Process.GetProcessById((int)pid))
                 {
-                    string name = (p.ProcessName ?? "").ToLowerInvariant();
-                    return (name == "chrome" || name == "msedge" || name == "firefox" ||
-                            name == "brave" || name == "opera" || name == "iexplore");
+                    return IsBrowserProcessName(p.ProcessName ?? "");
                 }
             }
             catch
@@ -3750,15 +4968,17 @@ namespace SchoolFilter.Controller
             }
         }
 
-        private static void TriggerPopupNotification(string targetName, bool isGame)
+        private static void TriggerPopupNotification(string targetName, string mode)
         {
+            string safeMode = (mode == "game" || mode == "local") ? mode : "web";
+            bool isUrgent = (safeMode == "game" || safeMode == "local");
             lock (NotificationLock)
             {
                 DateTime now = DateTime.UtcNow;
                 double secondsSinceLast = (now - LastNotificationTime).TotalSeconds;
 
-                double minCooldown = isGame ? 5.0 : 25.0;
-                double sameTargetCooldown = isGame ? 10.0 : 60.0;
+                double minCooldown = isUrgent ? 4.0 : 25.0;
+                double sameTargetCooldown = isUrgent ? 8.0 : 60.0;
 
                 if (secondsSinceLast < minCooldown) return;
                 if (string.Equals(LastNotifiedTarget, targetName, StringComparison.OrdinalIgnoreCase) && secondsSinceLast < sameTargetCooldown) return;
@@ -3773,7 +4993,7 @@ namespace SchoolFilter.Controller
                 string safeArg = targetName.Replace("\"", "");
                 string safeRoom = (CurrentRoomDisplayLabel ?? "").Replace("\"", "");
                 string csvWhitelist = string.Join(",", CurrentRoomWhitelist.ToArray()).Replace("\"", "");
-                ProcessStartInfo psi = new ProcessStartInfo(exePath, "notify \"" + safeArg + "\" " + (isGame ? "game" : "web") + " \"" + safeRoom + "\" \"" + csvWhitelist + "\"")
+                ProcessStartInfo psi = new ProcessStartInfo(exePath, "notify \"" + safeArg + "\" " + safeMode + " \"" + safeRoom + "\" \"" + csvWhitelist + "\"")
                 {
                     UseShellExecute = false,
                     CreateNoWindow = true
@@ -4134,8 +5354,11 @@ namespace SchoolFilter.Controller
             get { return true; }
         }
 
-        public ClassroomBlockNotificationForm(string targetName, bool isGame, string roomLabel, string csvWhitelist)
+        public ClassroomBlockNotificationForm(string targetName, string blockMode, string roomLabel, string csvWhitelist)
         {
+            bool isGame = string.Equals(blockMode, "game", StringComparison.OrdinalIgnoreCase);
+            bool isLocal = string.Equals(blockMode, "local", StringComparison.OrdinalIgnoreCase);
+
             this.Text = "SchoolFilter - חסימת גלישה בזמן שיעור";
             this.FormBorderStyle = FormBorderStyle.None;
             this.StartPosition = FormStartPosition.Manual;
@@ -4173,9 +5396,11 @@ namespace SchoolFilter.Controller
 
             Label titleLabel = new Label
             {
-                Text = isGame
-                    ? "🛑 המשחק נחסם ונסגר — כעת מתקיים שיעור!"
-                    : "🛑 האתר נחסם לצפייה — כעת מתקיים שיעור!",
+                Text = isLocal
+                    ? "🛑 הרצת קוד מקומי נחסמה — כעת מתקיים שיעור!"
+                    : (isGame
+                        ? "🛑 המשחק נחסם ונסגר — כעת מתקיים שיעור!"
+                        : "🛑 האתר נחסם לצפייה — כעת מתקיים שיעור!"),
                 Font = new Font("Segoe UI", 13.5f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(220, 38, 38),
                 AutoSize = false,
@@ -4186,9 +5411,11 @@ namespace SchoolFilter.Controller
 
             Label targetLabel = new Label
             {
-                Text = isGame
-                    ? "המשחק שנחסם: " + targetName
-                    : "האתר שנחסם: " + targetName,
+                Text = isLocal
+                    ? "הקובץ / כתובת שנחסמה: " + targetName
+                    : (isGame
+                        ? "המשחק שנחסם: " + targetName
+                        : "האתר שנחסם: " + targetName),
                 Font = new Font("Segoe UI Semibold", 10f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(30, 41, 59),
                 AutoSize = false,
