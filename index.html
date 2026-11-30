@@ -2,6 +2,9 @@
 <html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#f5f5f7">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -466,6 +469,60 @@
             background: #000000;
             transform: translateY(-1px);
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+        }
+
+        .btn-google:disabled {
+            opacity: 0.6;
+            cursor: wait;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .auth-loading-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: rgba(0, 113, 227, 0.08);
+            border: 1px solid rgba(0, 113, 227, 0.2);
+            color: var(--primary-deep);
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+
+        .auth-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2.5px solid rgba(0, 113, 227, 0.25);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: sfSpin 0.75s linear infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes sfSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        .auth-persist-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .auth-persist-row input[type="checkbox"] {
+            accent-color: var(--primary);
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
         }
 
         .features-grid-mini {
@@ -2333,7 +2390,7 @@
                         </svg>
                     </div>
                     <div class="brand-text">
-                        <h1>SchoolFilter</h1>
+                        <h1>SchoolFilter <span style="font-size: 11px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 1px 7px; border-radius: 999px; vertical-align: middle;">v3.7</span></h1>
                         <div class="brand-subtitle">מערכת חכמה לניהול וסינון חדרי מחשבים ועגלות ניידים</div>
                     </div>
                 </div>
@@ -2368,10 +2425,21 @@
                     התחבר מהמחשב או מהטלפון הנייד באמצעות חשבון Google לשליטה מיידית בחדרי המחשבים ובפروפילי הכיתות.
                 </p>
 
-                <button class="btn btn-google" onclick="signInWithGoogle()">
-                    <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-                    <span>התחבר באמצעות חשבון Google</span>
-                </button>
+                <div id="authLoadingBox" class="auth-loading-box">
+                    <span class="auth-spinner" aria-hidden="true"></span>
+                    <span id="authLoadingText">בודק מצב התחברות מול Google...</span>
+                </div>
+
+                <div id="authSignInActions" style="display: none;">
+                    <button id="btnGoogleSignIn" type="button" class="btn btn-google" onclick="signInWithGoogle()">
+                        <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                        <span id="btnGoogleSignInLabel">התחבר באמצעות חשבון Google</span>
+                    </button>
+                    <label class="auth-persist-row" title="במחשב משותף בכיתה מומלץ לבטל את הסימון כדי שהחיבור יתנתק אוטומטית עם סגירת הדפדפן">
+                        <input id="chkKeepSignedIn" type="checkbox">
+                        <span>הישאר מחובר במכשיר זה (בטל במחשב כיתתי משותף)</span>
+                    </label>
+                </div>
 
                 <div id="firebaseSetupHint" class="alert-box" style="display: none;">
                     <strong>⚙️ הפעלה חד-פעמית של Google Auth בפרויקט (`school-filter-2026`):</strong><br>
@@ -2953,46 +3021,34 @@
                 .replace(/>/g, '&gt;');
         }
 
-        // Listen for Firebase Auth state (strictly verified via Firebase Auth)
-        auth.onAuthStateChanged(async (fbUser) => {
-            localStorage.removeItem('sf_backup_admin_email');
-            localStorage.removeItem('schoolfilter_gh_token');
-            if (fbUser && fbUser.email) {
-                await verifyAndLoadUser(fbUser.email.toLowerCase(), fbUser.displayName || fbUser.email);
-            }
-        });
+        let authCheckResolved = false;
+        let interactiveSignInActive = false;
+        let authRequestSeq = 0;
 
-        async function signInWithGoogle() {
-            document.getElementById('firebaseSetupHint').style.display = 'none';
-            try {
-                const provider = new firebase.auth.GoogleAuthProvider();
-                provider.setCustomParameters({ prompt: 'select_account' });
-                const result = await auth.signInWithPopup(provider);
-                if (result.user && result.user.email) {
-                    await verifyAndLoadUser(result.user.email.toLowerCase(), result.user.displayName || result.user.email);
-                }
-            } catch (err) {
-                console.error("Google Sign-In error:", err);
-                if (err.code === 'auth/configuration-not-found' ||
-                    err.code === 'auth/operation-not-allowed' ||
-                    err.code === 'auth/unauthorized-domain' ||
-                    (err.message && err.message.includes('CONFIGURATION_NOT_FOUND'))) {
-                    document.getElementById('firebaseSetupHint').style.display = 'block';
-                } else {
-                    alert('שגיאה בהתחברות עם Google: ' + (err.message || err.code));
-                }
-            }
+        function showAuthLoadingState(message) {
+            const loadingBox = document.getElementById('authLoadingBox');
+            const loadingText = document.getElementById('authLoadingText');
+            const actionsBox = document.getElementById('authSignInActions');
+            if (loadingText && message) loadingText.textContent = message;
+            if (loadingBox) loadingBox.style.display = 'flex';
+            if (actionsBox) actionsBox.style.display = 'none';
         }
 
-        async function logoutUser() {
-            localStorage.removeItem('sf_backup_admin_email');
-            localStorage.removeItem('schoolfilter_gh_token');
+        function showAuthButtonState() {
+            const loadingBox = document.getElementById('authLoadingBox');
+            const actionsBox = document.getElementById('authSignInActions');
+            const btn = document.getElementById('btnGoogleSignIn');
+            if (loadingBox) loadingBox.style.display = 'none';
+            if (actionsBox) actionsBox.style.display = 'block';
+            if (btn) btn.disabled = false;
+        }
+
+        function resetToSignedOutUi() {
+            currentUser = null;
             if (computersRefreshInterval) {
                 clearInterval(computersRefreshInterval);
                 computersRefreshInterval = null;
             }
-            try { await auth.signOut(); } catch (e) {}
-            currentUser = null;
             document.getElementById('authCard').style.display = 'flex';
             document.getElementById('dashboard').style.display = 'none';
             document.getElementById('headerNavTabs').style.display = 'none';
@@ -3001,11 +3057,114 @@
             const badge = document.getElementById('statusBadge');
             badge.className = 'badge badge-neutral';
             badge.innerHTML = '<span class="status-dot"></span> לא מחובר';
+            showAuthButtonState();
+        }
+
+        // Prevent stale bfcache snapshots from ever showing the dashboard when signed out
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted && (!auth.currentUser || !currentUser)) {
+                resetToSignedOutUi();
+            }
+        });
+
+        // Safety fallback if Firebase Auth SDK takes too long to initialize (e.g. offline)
+        setTimeout(() => {
+            if (!authCheckResolved && !interactiveSignInActive && !currentUser) {
+                showAuthButtonState();
+            }
+        }, 5000);
+
+        // Listen for Firebase Auth state (strictly verified via Firebase Auth)
+        auth.onAuthStateChanged(async (fbUser) => {
+            authCheckResolved = true;
+            localStorage.removeItem('sf_backup_admin_email');
+            localStorage.removeItem('schoolfilter_gh_token');
+
+            // Never race with an active interactive Google sign-in popup
+            if (interactiveSignInActive) {
+                return;
+            }
+
+            if (fbUser && fbUser.email) {
+                if (currentUser && currentUser.email.toLowerCase() === fbUser.email.toLowerCase()) {
+                    return;
+                }
+                showAuthLoadingState('מאמת הרשאות וטוען את נתוני הכיתות מהענן...');
+                await verifyAndLoadUser(fbUser.email.toLowerCase(), fbUser.displayName || fbUser.email);
+            } else {
+                resetToSignedOutUi();
+            }
+        });
+
+        async function signInWithGoogle() {
+            if (interactiveSignInActive) return;
+            document.getElementById('firebaseSetupHint').style.display = 'none';
+            interactiveSignInActive = true;
+            authRequestSeq++;
+            const keepSignedInEl = document.getElementById('chkKeepSignedIn');
+            const keepSignedIn = Boolean(keepSignedInEl && keepSignedInEl.checked);
+            showAuthLoadingState('ממתין להשלמת ההתחברות בחלון Google...');
+
+            try {
+                const persistence = keepSignedIn
+                    ? firebase.auth.Auth.Persistence.LOCAL
+                    : firebase.auth.Auth.Persistence.SESSION;
+                await auth.setPersistence(persistence);
+
+                const provider = new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                const result = await auth.signInWithPopup(provider);
+                if (result && result.user && result.user.email) {
+                    showAuthLoadingState('מאמת הרשאות וטוען את נתוני הכיתות מהענן...');
+                    await verifyAndLoadUser(result.user.email.toLowerCase(), result.user.displayName || result.user.email);
+                } else {
+                    showAuthButtonState();
+                }
+            } catch (err) {
+                console.error("Google Sign-In error:", err);
+                showAuthButtonState();
+                if (err && (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request')) {
+                    return;
+                }
+                if (err.code === 'auth/configuration-not-found' ||
+                    err.code === 'auth/operation-not-allowed' ||
+                    err.code === 'auth/unauthorized-domain' ||
+                    (err.message && err.message.includes('CONFIGURATION_NOT_FOUND'))) {
+                    document.getElementById('firebaseSetupHint').style.display = 'block';
+                } else {
+                    alert('שגיאה בהתחברות עם Google: ' + (err.message || err.code));
+                }
+            } finally {
+                interactiveSignInActive = false;
+            }
+        }
+
+        async function logoutUser() {
+            authRequestSeq++;
+            interactiveSignInActive = false;
+            localStorage.removeItem('sf_backup_admin_email');
+            localStorage.removeItem('schoolfilter_gh_token');
+            allRooms = [];
+            allComputers = [];
+            allUsers = [];
+            resetToSignedOutUi();
+            try { await auth.signOut(); } catch (e) {}
         }
 
         async function verifyAndLoadUser(email, displayName) {
+            const mySeq = ++authRequestSeq;
             try {
+                if (!auth.currentUser) {
+                    resetToSignedOutUi();
+                    return;
+                }
+
                 await loadAllCloudData();
+
+                // Abort if user signed out or started another auth flow while loading
+                if (mySeq !== authRequestSeq || !auth.currentUser) {
+                    return;
+                }
 
                 let userDoc = allUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
                 if (!userDoc && email.toLowerCase() === OWNER_EMAIL) {
@@ -3068,7 +3227,7 @@
 
                 if (computersRefreshInterval) clearInterval(computersRefreshInterval);
                 computersRefreshInterval = setInterval(async () => {
-                    if (currentUser) {
+                    if (currentUser && auth.currentUser) {
                         await fetchComputersFromCloud();
                         renderRoomsGrid();
                         const room = getCurrentRoom();
@@ -3077,6 +3236,7 @@
                 }, 5000);
             } catch (e) {
                 console.error(e);
+                showAuthButtonState();
                 alert('שגיאה בטעינת נתוני המערכת מהענן: ' + e.message);
             }
         }
@@ -3248,8 +3408,19 @@
         async function loadAllCloudData() {
             const authQuery = await getRtdbAuthQuery();
 
-            const instRes = await fetch(`${RTDB_BASE}/institutions.json${authQuery}`, { cache: 'no-store' });
-            const instMap = instRes.ok ? await instRes.json() : null;
+            const [instRes, roomsRes, usersRes] = await Promise.all([
+                fetch(`${RTDB_BASE}/institutions.json${authQuery}`, { cache: 'no-store' }),
+                fetch(`${RTDB_BASE}/rooms.json${authQuery}`, { cache: 'no-store' }),
+                fetch(`${RTDB_BASE}/users.json${authQuery}`, { cache: 'no-store' }),
+                fetchComputersFromCloud()
+            ]);
+
+            const [instMap, roomsMap, usersMap] = await Promise.all([
+                instRes.ok ? instRes.json() : null,
+                roomsRes.ok ? roomsRes.json() : null,
+                usersRes.ok ? usersRes.json() : null
+            ]);
+
             if (instMap && typeof instMap === 'object') {
                 institutions = Object.entries(instMap).map(([key, doc]) => ({
                     code: (doc && doc.code) || key,
@@ -3258,8 +3429,6 @@
                 }));
             }
 
-            const roomsRes = await fetch(`${RTDB_BASE}/rooms.json${authQuery}`, { cache: 'no-store' });
-            const roomsMap = roomsRes.ok ? await roomsRes.json() : null;
             if (roomsMap && typeof roomsMap === 'object') {
                 const cloudProfilesById = {};
                 allRooms = Object.entries(roomsMap).map(([key, doc]) => {
@@ -3312,8 +3481,6 @@
                 }
             }
 
-            const usersRes = await fetch(`${RTDB_BASE}/users.json${authQuery}`, { cache: 'no-store' });
-            const usersMap = usersRes.ok ? await usersRes.json() : null;
             if (usersMap && typeof usersMap === 'object') {
                 allUsers = Object.entries(usersMap).map(([key, doc]) => ({
                     email: (doc && doc.email) || key.replace(/,/g, '.'),
@@ -3323,8 +3490,6 @@
                     institutionName: (doc && doc.institutionName) || 'הישיבה שלנו'
                 }));
             }
-
-            await fetchComputersFromCloud();
         }
 
         function setupInstitutionSelector() {
