@@ -4,16 +4,30 @@
     "ignore": [
       "firebase.json",
       ".firebaserc",
+      ".gitignore",
+      ".git/**",
+      ".firebase/**",
       "**/.*",
       "**/node_modules/**",
       "src/**",
       "installer/**",
       "tests/**",
+      "dist/**",
       "build.ps1",
       "firestore.rules",
-      "README.md",
-      "dist/*.bat",
-      "dist/*.ps1"
+      "README.md"
+    ],
+    "redirects": [
+      {
+        "source": "/dist/SchoolFilter_Setup.exe",
+        "destination": "https://sefitrailer.github.io/SchoolFilter/dist/SchoolFilter_Setup.exe",
+        "type": 302
+      },
+      {
+        "source": "/dist/SchoolFilter_Setup.exe.sha256",
+        "destination": "https://sefitrailer.github.io/SchoolFilter/dist/SchoolFilter_Setup.exe.sha256",
+        "type": 302
+      }
     ],
     "headers": [
       {
@@ -31,15 +45,6 @@
           {
             "key": "Cache-Control",
             "value": "no-cache, no-store, must-revalidate"
-          }
-        ]
-      },
-      {
-        "source": "/dist/SchoolFilter_Setup.exe*",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache, must-revalidate"
           }
         ]
       }
