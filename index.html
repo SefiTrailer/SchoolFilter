@@ -2754,7 +2754,7 @@
                         </svg>
                     </div>
                     <div class="brand-text">
-                        <h1>SchoolFilter <span class="brand-version">v3.7</span></h1>
+                        <h1>SchoolFilter <span class="brand-version">v3.7.1</span></h1>
                         <div class="brand-subtitle">מערכת חכמה לניהול וסינון חדרי מחשבים ועגלות ניידים</div>
                     </div>
                 </div>
@@ -2767,7 +2767,7 @@
             </div>
 
             <div class="header-toolbar">
-                <a href="dist/SchoolFilter_Setup.exe?v=3.7.0" download="SchoolFilter_Setup.exe" class="btn-download-header">
+                <a href="dist/SchoolFilter_Setup.exe?v=3.7.1" download="SchoolFilter_Setup.exe" class="btn-download-header">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span>הורד תוכנת התקנה</span>
                 </a>
@@ -2838,7 +2838,7 @@
                         <div class="quick-install-title">התקנה על מחשב תלמיד</div>
                         <div class="quick-install-meta">קוד חדר ברירת מחדל: <code>yeshiva-lab</code></div>
                     </div>
-                    <a href="dist/SchoolFilter_Setup.exe?v=3.7.0" download="SchoolFilter_Setup.exe" class="btn btn-outline btn-sm" style="border-color: var(--primary-border); color: var(--primary); text-decoration: none;">
+                    <a href="dist/SchoolFilter_Setup.exe?v=3.7.1" download="SchoolFilter_Setup.exe" class="btn btn-outline btn-sm" style="border-color: var(--primary-border); color: var(--primary); text-decoration: none;">
                         הורד תוכנה
                     </a>
                 </div>
@@ -2998,7 +2998,7 @@
                                 </div>
                                 <select id="pcFilterVersion" class="pc-version-select" onchange="setComputerVersionFilter(this.value)" aria-label="סנן לפי גרסת תוכנה" title="סנן לפי גרסת תוכנה">
                                     <option value="all">📦 כל הגרסאות</option>
-                                    <option value="latest">⭐ מעודכן (v3.7+)</option>
+                                    <option value="latest">⭐ מעודכן (v3.7.1+)</option>
                                     <option value="outdated">⚠️ דורש עדכון</option>
                                 </select>
                             </div>
@@ -4227,7 +4227,7 @@
 
                 const isUnsynced = isOnlineNow && (isLocked !== expectedLocked);
                 const verRaw = (c.version || '').trim();
-                const isLatestVer = verRaw === '3.7' || verRaw.startsWith('3.7');
+                const isLatestVer = verRaw === '3.7.1' || verRaw.startsWith('3.7.1');
 
                 if (isLatestVer) updatedVerCount++;
                 if (isOnlineNow) {
@@ -4256,7 +4256,7 @@
                 const distinctVersions = [...new Set(roomComputers.map(c => (c.version || '').trim()).filter(Boolean))].sort().reverse();
                 let opts = `
                     <option value="all">📦 כל הגרסאות (${roomComputers.length})</option>
-                    <option value="latest">⭐ מעודכן v3.7+ (${updatedVerCount})</option>
+                    <option value="latest">⭐ מעודכן v3.7.1+ (${updatedVerCount})</option>
                 `;
                 const outdatedCount = roomComputers.length - updatedVerCount;
                 if (outdatedCount > 0) {
@@ -4424,7 +4424,7 @@
                     ${overrideSummaryBtn}
                     ${syncMetric}
                     <button type="button" class="summary-metric-btn" onclick="setComputerVersionFilter('${updatedVerCount < roomComputers.length ? 'outdated' : 'all'}')" title="לחץ לסינון מחשבים לפי גרסה">
-                        📦 v3.7+: ${updatedVerCount}/${roomComputers.length} ${updatedVerCount < roomComputers.length ? `(${roomComputers.length - updatedVerCount} לעדכון ⚠️)` : '✓'}
+                        📦 v3.7.1+: ${updatedVerCount}/${roomComputers.length} ${updatedVerCount < roomComputers.length ? `(${roomComputers.length - updatedVerCount} לעדכון ⚠️)` : '✓'}
                     </button>
                 `;
             }
@@ -4887,7 +4887,7 @@
             if (!targetRooms || targetRooms.length === 0) return;
 
             const ok = confirm(
-                `האם לשלוח פקודת עדכון אוטומטי לגרסה העדכנית (v3.7.0) לכל ${targetRooms.length} החדרים והעגלות?\n\n` +
+                `האם לשלוח פקודת עדכון אוטומטי לגרסה העדכנית (v3.7.1) לכל ${targetRooms.length} החדרים והעגלות?\n\n` +
                 `• מחשבים דלוקים יתעדכנו ברקע אוטומטית תוך ~10 שניות.\n` +
                 `• מחשבים כבויים יתעדכנו אוטומטית מיד בפעם הבאה שיידלקו.`
             );

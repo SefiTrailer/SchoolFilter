@@ -58,6 +58,9 @@ function FindProxyForURL(url, host) {
     }
 
     var whitelist = [
+        "sefitrailer.github.io",
+        "school-filter-2026.web.app",
+        "school-filter-2026.firebaseapp.com",
         "one-class.co.il",
         "*.one-class.co.il",
         "*.supabase.co",

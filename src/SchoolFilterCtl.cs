@@ -29,7 +29,7 @@ namespace SchoolFilter.Controller
         private const int SinkholePort = 9999;
         private static volatile int ActiveSinkholePort = 9999;
         private const string SystemAgentMutexName = "Global\\SchoolFilterSystemAgentMutex_v361";
-        private const string SinkholeMutexName = "Global\\SchoolFilterSinkholeMutex_v370";
+        private const string SinkholeMutexName = "Global\\SchoolFilterSinkholeMutex_v371";
 
         private static readonly string InstallDir = ResolveInstallDir();
 
@@ -74,6 +74,7 @@ namespace SchoolFilter.Controller
             "docs.google.com",
             "drive.google.com"
         };
+        private static volatile List<string> CurrentEffectivePacWhitelist = new List<string>();
 
         private static readonly string LastKilledGameFilePath = Path.Combine(DataDir, "last_killed_game.txt");
 
@@ -566,6 +567,56 @@ namespace SchoolFilter.Controller
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int vKey);
+
+        private const uint INPUT_KEYBOARD = 1;
+        private const uint KEYEVENTF_KEYUP = 0x0002;
+        private const ushort VK_SHIFT = 0x10;
+        private const ushort VK_CONTROL = 0x11;
+        private const ushort VK_MENU = 0x12;
+        private const ushort VK_LWIN = 0x5B;
+        private const ushort VK_RWIN = 0x5C;
+        private const ushort VK_W = 0x57;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct INPUT
+        {
+            public uint type;
+            public InputUnion U;
+        }
+
+        [StructLayout(LayoutKind.Explicit)]
+        private struct InputUnion
+        {
+            [FieldOffset(0)] public MOUSEINPUT mi;
+            [FieldOffset(0)] public KEYBDINPUT ki;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MOUSEINPUT
+        {
+            public int dx;
+            public int dy;
+            public uint mouseData;
+            public uint dwFlags;
+            public uint time;
+            public IntPtr dwExtraInfo;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct KEYBDINPUT
+        {
+            public ushort wVk;
+            public ushort wScan;
+            public uint dwFlags;
+            public uint time;
+            public IntPtr dwExtraInfo;
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern IntPtr OpenProcess(int dwDesiredAccess, bool bInheritHandle, int dwProcessId);
 
@@ -583,6 +634,8 @@ namespace SchoolFilter.Controller
         private static DateTime LastNotificationTime = DateTime.MinValue;
         private static string LastNotifiedTarget = "";
         private static string LastSeenKilledGameToken = "";
+        private static DateTime LastTabCloseTime = DateTime.MinValue;
+        private static IntPtr LastTabCloseHwnd = IntPtr.Zero;
         private static readonly object NotificationLock = new object();
         private static readonly Dictionary<string, string> ProcessCommandLineCache = new Dictionary<string, string>();
 
@@ -875,6 +928,7 @@ namespace SchoolFilter.Controller
         private static bool IsSinkholeRunning()
         {
             foreach (string mutexName in new string[] {
+                "Global\\SchoolFilterSinkholeMutex_v371",
                 "Global\\SchoolFilterSinkholeMutex_v370",
                 "Global\\SchoolFilterSinkholeMutex_v362",
                 "Global\\SchoolFilterSinkholeMutex_v361",
@@ -1193,7 +1247,7 @@ namespace SchoolFilter.Controller
                     "\"roomId\":\"" + EscapeJsonStr(roomId) + "\"," +
                     "\"roomName\":\"" + EscapeJsonStr(roomName) + "\"," +
                     "\"institutionName\":\"" + EscapeJsonStr(instName) + "\"," +
-                    "\"version\":\"3.7.0\"," +
+                    "\"version\":\"3.7.1\"," +
                     "\"filterActive\":" + (filterActive ? "true" : "false") + "," +
                     "\"lastSeen\":\"" + nowIso + "\"," +
                     "\"lastSeenMs\":{\".sv\":\"timestamp\"}" +
@@ -1442,7 +1496,10 @@ namespace SchoolFilter.Controller
             // Only allow the web portal & Firebase/Firestore API for teacher management (no raw.githubusercontent.com in browser!)
             string[] coreInfraDomains = new string[]
             {
-                "sefitrailer.github.io", "firestore.googleapis.com",
+                "sefitrailer.github.io",
+                "school-filter-2026.web.app",
+                "school-filter-2026.firebaseapp.com",
+                "firestore.googleapis.com",
                 "*.firebaseio.com", "*.firebasedatabase.app"
             };
             foreach (string infra in coreInfraDomains)
@@ -1613,6 +1670,7 @@ namespace SchoolFilter.Controller
                     sanitizedList.Add(cleanItem);
                 }
             }
+            CurrentEffectivePacWhitelist = new List<string>(sanitizedList);
 
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("function FindProxyForURL(url, host) {");
@@ -2104,7 +2162,7 @@ namespace SchoolFilter.Controller
                     HttpWebRequest req = (HttpWebRequest)WebRequest.Create(shaUrl);
                     req.Proxy = null;
                     req.Timeout = 5000;
-                    req.UserAgent = "SchoolFilter-Updater/3.7.0";
+                    req.UserAgent = "SchoolFilter-Updater/3.7.1";
                     using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                     using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                     {
@@ -2174,6 +2232,7 @@ namespace SchoolFilter.Controller
                 // Strictly hardcoded official HTTPS endpoints only (no config.ini override, no file:// or local paths)
                 string[] candidateUrls = new string[]
                 {
+                    "https://school-filter-2026.web.app/dist/SchoolFilter_Setup.exe",
                     "https://sefitrailer.github.io/SchoolFilter/dist/SchoolFilter_Setup.exe",
                     "https://raw.githubusercontent.com/SefiTrailer/SchoolFilter/main/dist/SchoolFilter_Setup.exe"
                 };
@@ -2196,7 +2255,7 @@ namespace SchoolFilter.Controller
                         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(bustUrl);
                         req.Proxy = null;
                         req.Timeout = 15000;
-                        req.UserAgent = "SchoolFilter-Updater/3.7.0";
+                        req.UserAgent = "SchoolFilter-Updater/3.7.1";
                         using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                         using (Stream s = resp.GetResponseStream())
                         using (FileStream fs = new FileStream(securePayloadPath, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -2361,7 +2420,7 @@ namespace SchoolFilter.Controller
                     {
                         string projectId = GetConfigValue("FirebaseProjectId", DefaultFirebaseProjectId);
                         string roomId = GetConfigValue("RoomId", DefaultRoomId);
-                        string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-SystemAgent/3.7.0");
+                        string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-SystemAgent/3.7.1");
                         bool cloudFilterEnabled;
                         bool cloudBlockLocalCode;
                         List<string> whitelist;
@@ -2558,6 +2617,7 @@ namespace SchoolFilter.Controller
                                 List<string> pacDomains = ExtractDomainsFromPacContent(pacContent);
                                 if (pacDomains.Count > 0)
                                 {
+                                    CurrentEffectivePacWhitelist = pacDomains;
                                     CurrentRoomWhitelist = ExtractCleanBaseDomains(pacDomains);
                                 }
                             }
@@ -2703,7 +2763,7 @@ namespace SchoolFilter.Controller
                                 {
                                     string projectId = GetConfigValue("FirebaseProjectId", DefaultFirebaseProjectId);
                                     string roomId = GetConfigValue("RoomId", DefaultRoomId);
-                                    string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-RoomDaemon/3.7.0");
+                                    string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-RoomDaemon/3.7.1");
                                     bool cloudFilterEnabled;
                                     bool cloudBlockLocalCode;
                                     List<string> whitelist;
@@ -3743,24 +3803,83 @@ namespace SchoolFilter.Controller
                     n == "librewolf" || n == "floorp" || n == "yandex" || n == "zen");
         }
 
-        private static bool IsHostInCurrentWhitelist(string host)
+        private static bool MatchesDomainList(string host, List<string> list)
         {
-            if (string.IsNullOrEmpty(host)) return false;
-            string h = host.Trim().ToLowerInvariant();
-            if (h == "sefitrailer.github.io") return true;
-            List<string> wl = CurrentRoomWhitelist;
-            if (wl == null) return false;
-            for (int i = 0; i < wl.Count; i++)
+            if (list == null || list.Count == 0) return false;
+            for (int i = 0; i < list.Count; i++)
             {
-                string dom = (wl[i] ?? "").Trim().ToLowerInvariant();
+                string dom = (list[i] ?? "").Trim().ToLowerInvariant();
                 if (dom.StartsWith("*.")) dom = dom.Substring(2);
                 if (string.IsNullOrEmpty(dom)) continue;
-                if (h == dom || h.EndsWith("." + dom, StringComparison.OrdinalIgnoreCase))
+                if (host == dom || host.EndsWith("." + dom, StringComparison.OrdinalIgnoreCase))
                 {
                     return true;
                 }
             }
             return false;
+        }
+
+        private static bool IsHostInCurrentWhitelist(string host)
+        {
+            if (string.IsNullOrEmpty(host)) return false;
+            string h = host.Trim().ToLowerInvariant();
+            if (h == "sefitrailer.github.io" ||
+                h == "school-filter-2026.web.app" ||
+                h == "school-filter-2026.firebaseapp.com" ||
+                h == "accounts.google.com" || h.EndsWith(".accounts.google.com") ||
+                h == "myaccount.google.com" || h.EndsWith(".myaccount.google.com") ||
+                h == "passkeys.google.com" || h == "fido.google.com" ||
+                h == "login.microsoftonline.com" || h == "login.live.com" ||
+                h == "account.microsoft.com" || h == "challenges.cloudflare.com")
+            {
+                return true;
+            }
+            if (MatchesDomainList(h, CurrentEffectivePacWhitelist)) return true;
+            if (MatchesDomainList(h, CurrentRoomWhitelist)) return true;
+            return false;
+        }
+
+        private static bool IsValidPublicWebHost(string host)
+        {
+            if (string.IsNullOrEmpty(host)) return false;
+            string h = host.Trim().ToLowerInvariant();
+            if (h.Length < 4 || h.Length > 253) return false;
+            if (h.IndexOf(' ') >= 0 || h.IndexOf('.') <= 0 || h.StartsWith(".") || h.EndsWith(".")) return false;
+
+            IPAddress ip;
+            if (IPAddress.TryParse(h, out ip))
+            {
+                return !IsPrivateOrLoopbackHost(h) && h != "0.0.0.0";
+            }
+
+            string[] labels = h.Split('.');
+            if (labels.Length < 2) return false;
+            for (int i = 0; i < labels.Length; i++)
+            {
+                string lbl = labels[i];
+                if (lbl.Length == 0 || lbl.Length > 63 || lbl.StartsWith("-") || lbl.EndsWith("-")) return false;
+                for (int j = 0; j < lbl.Length; j++)
+                {
+                    char c = lbl[j];
+                    bool ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+                    if (!ok) return false;
+                }
+            }
+
+            string tld = labels[labels.Length - 1];
+            if (tld.Length < 2 || tld.Length > 24) return false;
+            for (int i = 0; i < tld.Length; i++)
+            {
+                if (tld[i] < 'a' || tld[i] > 'z') return false;
+            }
+            return true;
+        }
+
+        private static bool IsSchoolFilterBlockPageTitle(string winTitle)
+        {
+            if (string.IsNullOrEmpty(winTitle)) return false;
+            return winTitle.IndexOf("האתר נחסם", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   winTitle.IndexOf("SchoolFilter", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static bool IsSafeExtensionUrl(string lowerUrl)
@@ -3807,85 +3926,92 @@ namespace SchoolFilter.Controller
                 return false;
             }
 
-            if (!blockLocalCode)
+            // Neutral internal browser pages (new tab, blank, settings, etc.) are never blocked
+            if (lower.StartsWith("chrome://") || lower.StartsWith("edge://") ||
+                lower.StartsWith("brave://") || lower.StartsWith("opera://") ||
+                lower.StartsWith("vivaldi://") ||
+                (lower.StartsWith("about:") && !lower.StartsWith("about:srcdoc")))
             {
                 return false;
             }
 
-            // 2. Local file URLs (file://, file:/, C:\..., D:\..., \\server\...)
-            bool isWindowsDrivePath = (trimmed.Length >= 3 && char.IsLetter(trimmed[0]) && trimmed[1] == ':' && (trimmed[2] == '\\' || trimmed[2] == '/'));
-            bool isUncPath = trimmed.StartsWith("\\\\");
-            if (lower.StartsWith("file://") || lower.StartsWith("file:/") || isWindowsDrivePath || isUncPath)
+            if (blockLocalCode)
             {
-                string fileName = trimmed;
-                try
+                // 2. Local file URLs (file://, file:/, C:\..., D:\..., \\server\...)
+                bool isWindowsDrivePath = (trimmed.Length >= 3 && char.IsLetter(trimmed[0]) && trimmed[1] == ':' && (trimmed[2] == '\\' || trimmed[2] == '/'));
+                bool isUncPath = trimmed.StartsWith("\\\\");
+                if (lower.StartsWith("file://") || lower.StartsWith("file:/") || isWindowsDrivePath || isUncPath)
                 {
-                    string unescaped = Uri.UnescapeDataString(trimmed);
-                    int qIdx = unescaped.IndexOfAny(new char[] { '?', '#' });
-                    if (qIdx >= 0) unescaped = unescaped.Substring(0, qIdx);
-                    int lastSlash = unescaped.LastIndexOfAny(new char[] { '/', '\\' });
-                    if (lastSlash >= 0 && lastSlash + 1 < unescaped.Length)
+                    string fileName = trimmed;
+                    try
                     {
-                        fileName = unescaped.Substring(lastSlash + 1);
+                        string unescaped = Uri.UnescapeDataString(trimmed);
+                        int qIdx = unescaped.IndexOfAny(new char[] { '?', '#' });
+                        if (qIdx >= 0) unescaped = unescaped.Substring(0, qIdx);
+                        int lastSlash = unescaped.LastIndexOfAny(new char[] { '/', '\\' });
+                        if (lastSlash >= 0 && lastSlash + 1 < unescaped.Length)
+                        {
+                            fileName = unescaped.Substring(lastSlash + 1);
+                        }
                     }
-                }
-                catch {}
-                blockedDisplayLabel = "קובץ מקומי (" + fileName + ")";
-                isLocalCodeReason = true;
-                return true;
-            }
-
-            // 3. Inline/opaque local code schemes (data:, javascript:, view-source:, filesystem:, about:srcdoc)
-            if (lower.StartsWith("data:"))
-            {
-                blockedDisplayLabel = "קוד HTML מוטמע (data:)";
-                isLocalCodeReason = true;
-                return true;
-            }
-            if (lower.StartsWith("javascript:"))
-            {
-                blockedDisplayLabel = "הרצת סקריפט בדפדפן (javascript:)";
-                isLocalCodeReason = true;
-                return true;
-            }
-            if (lower.StartsWith("view-source:"))
-            {
-                blockedDisplayLabel = "קוד מקור (view-source:)";
-                isLocalCodeReason = true;
-                return true;
-            }
-            if (lower.StartsWith("filesystem:") || lower.StartsWith("about:srcdoc"))
-            {
-                blockedDisplayLabel = "קוד מקומי בדפדפן (" + (lower.StartsWith("filesystem:") ? "filesystem:" : "about:srcdoc") + ")";
-                isLocalCodeReason = true;
-                return true;
-            }
-
-            // 4. Blob URLs: allow only blobs originating from whitelisted https domains; block opaque/local blobs
-            if (lower.StartsWith("blob:"))
-            {
-                if (lower.StartsWith("blob:null") || lower.StartsWith("blob:file:"))
-                {
-                    blockedDisplayLabel = "קוד מקומי (blob:null)";
+                    catch {}
+                    blockedDisplayLabel = "קובץ מקומי (" + fileName + ")";
                     isLocalCodeReason = true;
                     return true;
                 }
-                string inner = trimmed.Substring(5);
-                Uri innerUri;
-                if (Uri.TryCreate(inner, UriKind.Absolute, out innerUri))
+
+                // 3. Inline/opaque local code schemes (data:, javascript:, view-source:, filesystem:, about:srcdoc)
+                if (lower.StartsWith("data:"))
                 {
-                    string innerHost = (innerUri.Host ?? "").ToLowerInvariant();
-                    if (IsPrivateOrLoopbackHost(innerHost) && !IsHostInCurrentWhitelist(innerHost))
+                    blockedDisplayLabel = "קוד HTML מוטמע (data:)";
+                    isLocalCodeReason = true;
+                    return true;
+                }
+                if (lower.StartsWith("javascript:"))
+                {
+                    blockedDisplayLabel = "הרצת סקריפט בדפדפן (javascript:)";
+                    isLocalCodeReason = true;
+                    return true;
+                }
+                if (lower.StartsWith("view-source:"))
+                {
+                    blockedDisplayLabel = "קוד מקור (view-source:)";
+                    isLocalCodeReason = true;
+                    return true;
+                }
+                if (lower.StartsWith("filesystem:") || lower.StartsWith("about:srcdoc"))
+                {
+                    blockedDisplayLabel = "קוד מקומי בדפדפן (" + (lower.StartsWith("filesystem:") ? "filesystem:" : "about:srcdoc") + ")";
+                    isLocalCodeReason = true;
+                    return true;
+                }
+
+                // 4. Blob URLs: allow only blobs originating from whitelisted https domains; block opaque/local blobs
+                if (lower.StartsWith("blob:"))
+                {
+                    if (lower.StartsWith("blob:null") || lower.StartsWith("blob:file:"))
                     {
-                        blockedDisplayLabel = "קוד מקומי (blob://" + innerHost + ")";
+                        blockedDisplayLabel = "קוד מקומי (blob:null)";
                         isLocalCodeReason = true;
                         return true;
                     }
+                    string inner = trimmed.Substring(5);
+                    Uri innerUri;
+                    if (Uri.TryCreate(inner, UriKind.Absolute, out innerUri))
+                    {
+                        string innerHost = (innerUri.Host ?? "").ToLowerInvariant();
+                        if (IsPrivateOrLoopbackHost(innerHost) && !IsHostInCurrentWhitelist(innerHost))
+                        {
+                            blockedDisplayLabel = "קוד מקומי (blob://" + innerHost + ")";
+                            isLocalCodeReason = true;
+                            return true;
+                        }
+                    }
+                    return false;
                 }
-                return false;
             }
 
-            // 5. Localhost / Loopback / Private LAN HTTP servers (handles Chrome hiding "http://")
+            // 5. HTTP/HTTPS URLs: local servers (when blockLocalCode) & already-open non-whitelisted web tabs (tab-only close)
             if (trimmed.IndexOf(' ') >= 0) return false;
             if (isAddressBarFocused && trimmed.IndexOf("://") < 0 && trimmed.IndexOf(':') < 0 && trimmed.IndexOf('/') < 0)
             {
@@ -3912,6 +4038,11 @@ namespace SchoolFilter.Controller
                     {
                         return false;
                     }
+                    // Allow Google reCAPTCHA iframe/path without opening full google.com
+                    if ((host == "www.google.com" || host == "google.com") && lower.Contains("/recaptcha"))
+                    {
+                        return false;
+                    }
                     if (IsHostInCurrentWhitelist(host))
                     {
                         return false;
@@ -3919,16 +4050,150 @@ namespace SchoolFilter.Controller
 
                     if (IsPrivateOrLoopbackHost(host) || host == "0.0.0.0" || host.EndsWith(".local"))
                     {
-                        if (!isAddressBarFocused || trimmed.Contains("://") || trimmed.Contains(":") || trimmed.Contains("/"))
+                        if (blockLocalCode && (!isAddressBarFocused || trimmed.Contains("://") || trimmed.Contains(":") || trimmed.Contains("/")))
                         {
                             string portStr = parsedUri.IsDefaultPort ? "" : (":" + port.ToString());
                             blockedDisplayLabel = "שרת מקומי (" + host + portStr + ")";
                             isLocalCodeReason = true;
                             return true;
                         }
+                        return false;
+                    }
+
+                    // Close already-open non-whitelisted web tabs (e.g. web games or video sites loaded before lock),
+                    // only when the user is NOT actively typing in the address bar.
+                    if (!isAddressBarFocused && IsValidPublicWebHost(host))
+                    {
+                        blockedDisplayLabel = host;
+                        isLocalCodeReason = false;
+                        return true;
                     }
                 }
             }
+
+            return false;
+        }
+
+        private static AutomationElement FindCloseButtonInSelectedTab(AutomationElement selectedTab, TreeWalker walker)
+        {
+            if (selectedTab == null || walker == null) return null;
+            AutomationElement fallbackBtn = null;
+            Queue<KeyValuePair<AutomationElement, int>> q = new Queue<KeyValuePair<AutomationElement, int>>();
+            q.Enqueue(new KeyValuePair<AutomationElement, int>(selectedTab, 0));
+            int visited = 0;
+
+            while (q.Count > 0 && visited < 40)
+            {
+                KeyValuePair<AutomationElement, int> item = q.Dequeue();
+                AutomationElement el = item.Key;
+                int depth = item.Value;
+                visited++;
+
+                if (depth > 0)
+                {
+                    try
+                    {
+                        if (el.Current.ControlType == ControlType.Button)
+                        {
+                            object invObj;
+                            if (el.TryGetCurrentPattern(InvokePattern.Pattern, out invObj))
+                            {
+                                string btnName = (el.Current.Name ?? "").ToLowerInvariant();
+                                string btnId = (el.Current.AutomationId ?? "").ToLowerInvariant();
+                                bool isAudioOrMute = btnName.Contains("mute") || btnName.Contains("השתק") ||
+                                                     btnName.Contains("audio") || btnName.Contains("שמע") ||
+                                                     btnName.Contains("sound");
+                                if (!isAudioOrMute)
+                                {
+                                    if (btnName.Contains("close") || btnName.Contains("סגור") || btnId.Contains("close"))
+                                    {
+                                        return el;
+                                    }
+                                    fallbackBtn = el;
+                                }
+                            }
+                        }
+                    }
+                    catch {}
+                }
+
+                if (depth < 3)
+                {
+                    try
+                    {
+                        AutomationElement child = walker.GetFirstChild(el);
+                        while (child != null)
+                        {
+                            q.Enqueue(new KeyValuePair<AutomationElement, int>(child, depth + 1));
+                            child = walker.GetNextSibling(child);
+                        }
+                    }
+                    catch {}
+                }
+            }
+            return fallbackBtn;
+        }
+
+        private static bool CloseActiveBrowserTabOnly(IntPtr hwnd, AutomationElement selectedTabCloseBtn)
+        {
+            if (hwnd == IntPtr.Zero) return false;
+
+            DateTime nowUtc = DateTime.UtcNow;
+            if (hwnd == LastTabCloseHwnd && (nowUtc - LastTabCloseTime).TotalMilliseconds < 1200)
+            {
+                return false;
+            }
+
+            // Tier 1: Invoke the active tab's own Close (X) button via UI Automation (zero keyboard side effects)
+            if (selectedTabCloseBtn != null)
+            {
+                try
+                {
+                    object invObj;
+                    if (selectedTabCloseBtn.TryGetCurrentPattern(InvokePattern.Pattern, out invObj))
+                    {
+                        ((InvokePattern)invObj).Invoke();
+                        LastTabCloseHwnd = hwnd;
+                        LastTabCloseTime = nowUtc;
+                        return true;
+                    }
+                }
+                catch {}
+            }
+
+            // Tier 2: Send Ctrl+W ONLY to the active foreground browser window (never WM_CLOSE!),
+            // and never while Shift/Alt/Win are held so we can never accidentally trigger Ctrl+Shift+W (close window).
+            try
+            {
+                if (GetForegroundWindow() != hwnd) return false;
+                bool modifierHeld =
+                    ((GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0) ||
+                    ((GetAsyncKeyState(VK_MENU) & 0x8000) != 0) ||
+                    ((GetAsyncKeyState(VK_LWIN) & 0x8000) != 0) ||
+                    ((GetAsyncKeyState(VK_RWIN) & 0x8000) != 0);
+                if (modifierHeld) return false;
+
+                INPUT[] inputs = new INPUT[4];
+                inputs[0].type = INPUT_KEYBOARD;
+                inputs[0].U.ki.wVk = VK_CONTROL;
+                inputs[1].type = INPUT_KEYBOARD;
+                inputs[1].U.ki.wVk = VK_W;
+                inputs[2].type = INPUT_KEYBOARD;
+                inputs[2].U.ki.wVk = VK_W;
+                inputs[2].U.ki.dwFlags = KEYEVENTF_KEYUP;
+                inputs[3].type = INPUT_KEYBOARD;
+                inputs[3].U.ki.wVk = VK_CONTROL;
+                inputs[3].U.ki.dwFlags = KEYEVENTF_KEYUP;
+
+                uint sent = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(INPUT)));
+                if (sent == inputs.Length)
+                {
+                    LastTabCloseHwnd = hwnd;
+                    LastTabCloseTime = nowUtc;
+                    return true;
+                }
+            }
+            catch {}
 
             return false;
         }
@@ -3961,6 +4226,10 @@ namespace SchoolFilter.Controller
 
                 if (!IsBrowserProcessName(procName)) return;
 
+                // Never close SchoolFilter's own Hebrew block-screen tab (so students can click allowed sites)
+                string winTitle = GetWindowTitleByHandle(hwnd);
+                if (IsSchoolFilterBlockPageTitle(winTitle)) return;
+
                 string activeUrl = null;
                 bool isAddressBarFocused = false;
                 AutomationElement selectedTabCloseBtn = null;
@@ -3975,7 +4244,7 @@ namespace SchoolFilter.Controller
                         queue.Enqueue(new KeyValuePair<AutomationElement, int>(root, 0));
                         int visited = 0;
 
-                        while (queue.Count > 0 && visited < 420)
+                        while (queue.Count > 0 && visited < 700)
                         {
                             KeyValuePair<AutomationElement, int> item = queue.Dequeue();
                             AutomationElement el = item.Key;
@@ -4031,24 +4300,7 @@ namespace SchoolFilter.Controller
                                         SelectionItemPattern sp = (SelectionItemPattern)spObj;
                                         if (sp.Current.IsSelected)
                                         {
-                                            AutomationElement tabChild = walker.GetFirstChild(el);
-                                            while (tabChild != null)
-                                            {
-                                                try
-                                                {
-                                                    if (tabChild.Current.ControlType == ControlType.Button)
-                                                    {
-                                                        object invObj;
-                                                        if (tabChild.TryGetCurrentPattern(InvokePattern.Pattern, out invObj))
-                                                        {
-                                                            selectedTabCloseBtn = tabChild;
-                                                            break;
-                                                        }
-                                                    }
-                                                }
-                                                catch {}
-                                                tabChild = walker.GetNextSibling(tabChild);
-                                            }
+                                            selectedTabCloseBtn = FindCloseButtonInSelectedTab(el, walker);
                                         }
                                     }
                                 }
@@ -4058,7 +4310,7 @@ namespace SchoolFilter.Controller
                                     break;
                                 }
 
-                                if (depth < 10)
+                                if (depth < 12)
                                 {
                                     AutomationElement child = walker.GetFirstChild(el);
                                     while (child != null)
@@ -4079,35 +4331,16 @@ namespace SchoolFilter.Controller
                 if (!string.IsNullOrEmpty(activeUrl) &&
                     EvaluateBrowserUrlForBlock(activeUrl, blockLocalCode, isAddressBarFocused, out blockedLabel, out isLocalReason))
                 {
-                    bool closedTab = false;
-                    if (selectedTabCloseBtn != null)
+                    if (CloseActiveBrowserTabOnly(hwnd, selectedTabCloseBtn))
                     {
-                        try
-                        {
-                            object invObj;
-                            if (selectedTabCloseBtn.TryGetCurrentPattern(InvokePattern.Pattern, out invObj))
-                            {
-                                ((InvokePattern)invObj).Invoke();
-                                closedTab = true;
-                            }
-                        }
-                        catch {}
+                        TriggerPopupNotification(blockedLabel, isLocalReason ? "local" : "web");
                     }
-
-                    if (!closedTab)
-                    {
-                        PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
-                    }
-
-                    TriggerPopupNotification(blockedLabel, isLocalReason ? "local" : "game");
                     return;
                 }
 
-                // Fallback title check on the actual foreground browser window (catches fullscreen/kiosk/unreadable offline games)
-                string winTitle = GetWindowTitleByHandle(hwnd);
+                // Fallback title check on the foreground browser tab (catches fullscreen/unreadable offline games) — still closes ONLY the active tab!
                 if (!string.IsNullOrEmpty(winTitle))
                 {
-                    // Avoid false-positives if we already confirmed the tab is on an allowed web domain
                     bool confirmedAllowedWebSite = false;
                     if (!string.IsNullOrEmpty(activeUrl))
                     {
@@ -4126,25 +4359,10 @@ namespace SchoolFilter.Controller
                         {
                             if (lowerTitle.Contains(kw))
                             {
-                                bool closedTab = false;
-                                if (selectedTabCloseBtn != null)
+                                if (CloseActiveBrowserTabOnly(hwnd, selectedTabCloseBtn))
                                 {
-                                    try
-                                    {
-                                        object invObj;
-                                        if (selectedTabCloseBtn.TryGetCurrentPattern(InvokePattern.Pattern, out invObj))
-                                        {
-                                            ((InvokePattern)invObj).Invoke();
-                                            closedTab = true;
-                                        }
-                                    }
-                                    catch {}
+                                    TriggerPopupNotification("משחק/תוסף בדפדפן (" + winTitle + ")", "game");
                                 }
-                                if (!closedTab)
-                                {
-                                    PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
-                                }
-                                TriggerPopupNotification("משחק/תוסף בדפדפן (" + winTitle + ")", "game");
                                 return;
                             }
                         }
@@ -4575,7 +4793,9 @@ namespace SchoolFilter.Controller
                 }
             }
 
-            // 7. Check browsers for bypass command-line flags (--app=file://, --load-extension) & offline/extension game titles
+            // 7. Check browsers for bypass command-line flags (--app=file://, --load-extension).
+            // Normal browser tabs (games, non-whitelisted sites, local HTML) are NEVER closed via WM_CLOSE here;
+            // EnforceBrowserActiveTabLocalCodeBlock closes ONLY the single blocked tab while preserving study tabs.
             if (string.Equals(procName, "chrome", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(procName, "msedge", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(procName, "brave", StringComparison.OrdinalIgnoreCase) ||
@@ -4596,18 +4816,6 @@ namespace SchoolFilter.Controller
                         isLocalCodeBlock = true;
                         isBrowserWindowOnly = (p.MainWindowHandle != IntPtr.Zero);
                         return "הרצת אפליקציית HTML / תוסף בדפדפן (" + procName + ")";
-                    }
-                }
-
-                if (!string.IsNullOrEmpty(lowerTitle))
-                {
-                    foreach (string kw in BrowserOfflineGameTitleKeywords)
-                    {
-                        if (lowerTitle.Contains(kw))
-                        {
-                            isBrowserWindowOnly = true;
-                            return "משחק/תוסף בדפדפן (" + title + ")";
-                        }
                     }
                 }
                 return null;
