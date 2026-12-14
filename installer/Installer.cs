@@ -39,7 +39,7 @@ namespace SchoolFilter.Setup
     internal static class Program
     {
         private const string AppName = "SchoolFilter";
-        private const string AppVersion = "3.7.1";
+        private const string AppVersion = "3.7.2";
         private const string Publisher = "School IT Administration";
         private const string TeacherPortalUrl = "https://sefitrailer.github.io/SchoolFilter/";
         private const string FirebaseProjectId = "school-filter-2026";
@@ -615,7 +615,7 @@ namespace SchoolFilter.Setup
                     "\"roomId\":\"" + EscapeJsonStr(roomId) + "\"," +
                     "\"roomName\":\"" + EscapeJsonStr(roomName) + "\"," +
                     "\"institutionName\":\"" + EscapeJsonStr(institutionName) + "\"," +
-                    "\"version\":\"3.7.1\"," +
+                    "\"version\":\"3.7.2\"," +
                     "\"filterActive\":true," +
                     "\"installedAt\":\"" + nowIso + "\"," +
                     "\"lastSeen\":\"" + nowIso + "\"," +
@@ -915,14 +915,19 @@ namespace SchoolFilter.Setup
                                 key.SetValue("BlockExternalExtensions", 1, RegistryValueKind.DWord);
                                 key.SetValue("DeveloperToolsAvailability", 2, RegistryValueKind.DWord);
 
-                                using (RegistryKey blockKey = key.CreateSubKey("ExtensionInstallBlocklist"))
-                                {
-                                    if (blockKey != null) blockKey.SetValue("1", "*", RegistryValueKind.String);
-                                }
-                                using (RegistryKey allowKey = key.CreateSubKey("ExtensionInstallAllowlist"))
-                                {
-                                    if (allowKey != null) allowKey.SetValue("1", "ghbmnnjooekpmoecnnnilnnbdlolhkhi", RegistryValueKind.String);
-                                }
+                                try { key.DeleteSubKeyTree("ExtensionInstallBlocklist", false); } catch {}
+                                try { key.DeleteSubKeyTree("ExtensionInstallAllowlist", false); } catch {}
+                                string extSettingsJson =
+                                    "{\"*\":{\"installation_mode\":\"blocked\",\"blocked_install_message\":\"התקנת תוספים חסומה במהלך השיעור (SchoolFilter)\"}," +
+                                    "\"ghbmnnjooekpmoecnnnilnnbdlolhkhi\":{\"installation_mode\":\"allowed\"}," +
+                                    "\"nmmhkkegccagdldgiimedpiccmgmieda\":{\"installation_mode\":\"allowed\"}," +
+                                    "\"aohghmighlieiainnegkcijnfilokake\":{\"installation_mode\":\"allowed\"}," +
+                                    "\"felcaaldnbdncclmgdcncolpebgiejap\":{\"installation_mode\":\"allowed\"}," +
+                                    "\"aapocclcgogkmnckokdopfmhonfmgoek\":{\"installation_mode\":\"allowed\"}," +
+                                    "\"apdfllckaahabafndbhieahigkjlhalf\":{\"installation_mode\":\"allowed\"}," +
+                                    "\"mhjfbmdgcfjbbpaeojofohoefgiehjai\":{\"installation_mode\":\"allowed\"}," +
+                                    "\"aapbdbdomjkkjkaonfhkkikfgjllcleb\":{\"installation_mode\":\"allowed\"}}";
+                                key.SetValue("ExtensionSettings", extSettingsJson, RegistryValueKind.String);
 
                                 WriteNumberedRegistryList(key, "URLBlocklist", new string[]
                                 {
@@ -978,6 +983,7 @@ namespace SchoolFilter.Setup
                                 key.DeleteValue("AllowSurfGame", false);
                                 key.DeleteValue("BlockExternalExtensions", false);
                                 key.DeleteValue("DeveloperToolsAvailability", false);
+                                key.DeleteValue("ExtensionSettings", false);
                                 key.DeleteSubKeyTree("ExtensionInstallBlocklist", false);
                                 key.DeleteSubKeyTree("ExtensionInstallAllowlist", false);
                                 key.DeleteSubKeyTree("URLBlocklist", false);
@@ -1004,18 +1010,35 @@ namespace SchoolFilter.Setup
             }
             catch {}
 
-            // Clean up WindowsStore policy on uninstall
-            if (!enable)
+            // Enforce or clean up WindowsStore policy
+            try
             {
-                try
+                if (enable)
+                {
+                    using (RegistryKey storeKey = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Microsoft\WindowsStore"))
+                    {
+                        if (storeKey != null)
+                        {
+                            storeKey.SetValue("RemoveWindowsStore", 1, RegistryValueKind.DWord);
+                            storeKey.SetValue("AutoDownload", 2, RegistryValueKind.DWord);
+                            storeKey.SetValue("RequirePrivateStoreOnly", 1, RegistryValueKind.DWord);
+                        }
+                    }
+                }
+                else
                 {
                     using (RegistryKey storeKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\WindowsStore", true))
                     {
-                        if (storeKey != null) storeKey.DeleteValue("RemoveWindowsStore", false);
+                        if (storeKey != null)
+                        {
+                            storeKey.DeleteValue("RemoveWindowsStore", false);
+                            storeKey.DeleteValue("AutoDownload", false);
+                            storeKey.DeleteValue("RequirePrivateStoreOnly", false);
+                        }
                     }
                 }
-                catch {}
             }
+            catch {}
 
             // Also enforce Mozilla Firefox enterprise policies so Firefox cannot bypass the system proxy or run local HTML
             try
@@ -1027,6 +1050,7 @@ namespace SchoolFilter.Setup
                         if (ffKey != null)
                         {
                             ffKey.SetValue("DisableDeveloperTools", 1, RegistryValueKind.DWord);
+                            ffKey.SetValue("ExtensionSettings", "{\"*\":{\"installation_mode\":\"blocked\"}}", RegistryValueKind.String);
                             using (RegistryKey proxyKey = ffKey.CreateSubKey("Proxy"))
                             {
                                 if (proxyKey != null)
@@ -1078,6 +1102,7 @@ namespace SchoolFilter.Setup
                         if (ffKey != null)
                         {
                             ffKey.DeleteValue("DisableDeveloperTools", false);
+                            ffKey.DeleteValue("ExtensionSettings", false);
                             try { ffKey.DeleteSubKeyTree("WebsiteFilter", false); } catch {}
                             using (RegistryKey proxyKey = ffKey.OpenSubKey("Proxy", true))
                             {

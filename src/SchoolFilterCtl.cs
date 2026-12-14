@@ -28,8 +28,8 @@ namespace SchoolFilter.Controller
         private const string DefaultRoomId = "yeshiva-lab";
         private const int SinkholePort = 9999;
         private static volatile int ActiveSinkholePort = 9999;
-        private const string SystemAgentMutexName = "Global\\SchoolFilterSystemAgentMutex_v361";
-        private const string SinkholeMutexName = "Global\\SchoolFilterSinkholeMutex_v371";
+        private const string SystemAgentMutexName = "Global\\SchoolFilterSystemAgentMutex_v372";
+        private const string SinkholeMutexName = "Global\\SchoolFilterSinkholeMutex_v372";
 
         private static readonly string InstallDir = ResolveInstallDir();
 
@@ -77,6 +77,7 @@ namespace SchoolFilter.Controller
         private static volatile List<string> CurrentEffectivePacWhitelist = new List<string>();
 
         private static readonly string LastKilledGameFilePath = Path.Combine(DataDir, "last_killed_game.txt");
+        private static readonly string RemovedGameExtensionsFilePath = Path.Combine(DataDir, "removed_game_extensions.txt");
 
         // Background telemetry/CDN domains that browsers request automatically without user navigation.
         private static readonly string[] SilentTelemetryDomains = new string[]
@@ -315,12 +316,23 @@ namespace SchoolFilter.Controller
 
             // Asphalt & Gameloft Windows Store Games
             { "Asphalt9_w10_x64_rtl", "Asphalt 9: Legends" },
+            { "Asphalt9_w10_x86_rtl", "Asphalt 9: Legends" },
+            { "Asphalt9_gdk_x64_rtl", "Asphalt Legends Unite" },
+            { "Asphalt9_Steam_x64_rtl", "Asphalt Legends Unite" },
             { "Asphalt9_w8", "Asphalt 9: Legends" },
             { "Asphalt9", "Asphalt 9: Legends" },
+            { "Asphalt8_w10_x64_rtl", "Asphalt 8: Airborne" },
+            { "Asphalt8_w8_x64_rtl", "Asphalt 8: Airborne" },
+            { "Asphalt8_Win10_x64", "Asphalt 8: Airborne" },
+            { "Asphalt8_Steam_x64_rtl", "Asphalt 8: Airborne" },
             { "Asphalt8_w8", "Asphalt 8: Airborne" },
             { "Asphalt8", "Asphalt 8: Airborne" },
+            { "AsphaltLegends_x64_rtl", "Asphalt Legends Unite" },
+            { "AsphaltLegendsUnite_x64_rtl", "Asphalt Legends Unite" },
             { "AsphaltLegends", "Asphalt Legends Unite" },
             { "AsphaltLegendsUnite", "Asphalt Legends Unite" },
+            { "AsphaltXtreme", "Asphalt Xtreme" },
+            { "AMS", "Asphalt Xtreme" },
             { "Asphalt_w10", "Asphalt" },
             { "Asphalt", "Asphalt" },
             { "A9", "Asphalt 9" },
@@ -556,6 +568,9 @@ namespace SchoolFilter.Controller
         private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
 
         [DllImport("user32.dll")]
+        private static extern bool EnumChildWindows(IntPtr hWndParent, EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll")]
         private static extern bool IsWindowVisible(IntPtr hWnd);
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -637,6 +652,9 @@ namespace SchoolFilter.Controller
         private static DateTime LastTabCloseTime = DateTime.MinValue;
         private static IntPtr LastTabCloseHwnd = IntPtr.Zero;
         private static readonly object NotificationLock = new object();
+        private static readonly object RemovedExtensionsLock = new object();
+        private static int IsGameUninstallSweepRunning = 0;
+        private static DateTime LastGameUninstallSweepUtc = DateTime.MinValue;
         private static readonly Dictionary<string, string> ProcessCommandLineCache = new Dictionary<string, string>();
 
         [STAThread]
@@ -1247,7 +1265,7 @@ namespace SchoolFilter.Controller
                     "\"roomId\":\"" + EscapeJsonStr(roomId) + "\"," +
                     "\"roomName\":\"" + EscapeJsonStr(roomName) + "\"," +
                     "\"institutionName\":\"" + EscapeJsonStr(instName) + "\"," +
-                    "\"version\":\"3.7.1\"," +
+                    "\"version\":\"3.7.2\"," +
                     "\"filterActive\":" + (filterActive ? "true" : "false") + "," +
                     "\"lastSeen\":\"" + nowIso + "\"," +
                     "\"lastSeenMs\":{\".sv\":\"timestamp\"}" +
@@ -2038,6 +2056,7 @@ namespace SchoolFilter.Controller
                             key.DeleteValue("AllowSurfGame", false);
                             key.DeleteValue("BlockExternalExtensions", false);
                             key.DeleteValue("DeveloperToolsAvailability", false);
+                            key.DeleteValue("ExtensionSettings", false);
                             key.DeleteSubKeyTree("ExtensionInstallBlocklist", false);
                             key.DeleteSubKeyTree("ExtensionInstallAllowlist", false);
                             key.DeleteSubKeyTree("URLBlocklist", false);
@@ -2061,6 +2080,8 @@ namespace SchoolFilter.Controller
                     if (storeKey != null)
                     {
                         storeKey.DeleteValue("RemoveWindowsStore", false);
+                        storeKey.DeleteValue("AutoDownload", false);
+                        storeKey.DeleteValue("RequirePrivateStoreOnly", false);
                     }
                 }
             }
@@ -2162,7 +2183,7 @@ namespace SchoolFilter.Controller
                     HttpWebRequest req = (HttpWebRequest)WebRequest.Create(shaUrl);
                     req.Proxy = null;
                     req.Timeout = 5000;
-                    req.UserAgent = "SchoolFilter-Updater/3.7.1";
+                    req.UserAgent = "SchoolFilter-Updater/3.7.2";
                     using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                     using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                     {
@@ -2255,7 +2276,7 @@ namespace SchoolFilter.Controller
                         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(bustUrl);
                         req.Proxy = null;
                         req.Timeout = 15000;
-                        req.UserAgent = "SchoolFilter-Updater/3.7.1";
+                        req.UserAgent = "SchoolFilter-Updater/3.7.2";
                         using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                         using (Stream s = resp.GetResponseStream())
                         using (FileStream fs = new FileStream(securePayloadPath, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -2420,7 +2441,7 @@ namespace SchoolFilter.Controller
                     {
                         string projectId = GetConfigValue("FirebaseProjectId", DefaultFirebaseProjectId);
                         string roomId = GetConfigValue("RoomId", DefaultRoomId);
-                        string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-SystemAgent/3.7.1");
+                        string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-SystemAgent/3.7.2");
                         bool cloudFilterEnabled;
                         bool cloudBlockLocalCode;
                         List<string> whitelist;
@@ -2487,15 +2508,27 @@ namespace SchoolFilter.Controller
                                     NotifyBrowserSettingsChanged();
                                     ReportComputerHeartbeatToFirestore(true);
                                 }
-                                if (!lastAppliedFirewall || lastEnforcedState != true || localCodePolicyChanged)
+                                bool transitionedToEnforce = (lastEnforcedState != true);
+                                if (!lastAppliedFirewall || transitionedToEnforce || localCodePolicyChanged)
                                 {
                                     ConfigureGameFirewallRules(true);
                                     EnforceBrowserExtensionPolicies(true, cloudBlockLocalCode);
                                     lastAppliedFirewall = true;
                                     lastAppliedBlockLocalCode = cloudBlockLocalCode;
                                 }
-                                PurgeUnauthorizedBrowserExtensions();
+                                if (transitionedToEnforce || tickCounter % 6 == 0)
+                                {
+                                    PurgeUnauthorizedBrowserExtensions(cloudBlockLocalCode);
+                                }
                                 EnforceInstalledGameBlock(cloudBlockLocalCode);
+                                if (transitionedToEnforce)
+                                {
+                                    TriggerInstalledGameUninstallSweepAsync(true);
+                                }
+                                else if (tickCounter % 48 == 0)
+                                {
+                                    TriggerInstalledGameUninstallSweepAsync(false);
+                                }
                                 lastEnforcedState = true;
                             }
                             else
@@ -2724,7 +2757,7 @@ namespace SchoolFilter.Controller
                     RefreshPacSettings(initialCacheBuster);
                     ConfigureGameFirewallRules(true);
                     EnforceBrowserExtensionPolicies(true, initialBlockLocalCode);
-                    PurgeUnauthorizedBrowserExtensions();
+                    PurgeUnauthorizedBrowserExtensions(initialBlockLocalCode);
                     EnforceInstalledGameBlock(initialBlockLocalCode);
                 }
 
@@ -2763,7 +2796,7 @@ namespace SchoolFilter.Controller
                                 {
                                     string projectId = GetConfigValue("FirebaseProjectId", DefaultFirebaseProjectId);
                                     string roomId = GetConfigValue("RoomId", DefaultRoomId);
-                                    string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-RoomDaemon/3.7.1");
+                                    string json = FetchCloudRoomJson(projectId, roomId, "SchoolFilter-RoomDaemon/3.7.2");
                                     bool cloudFilterEnabled;
                                     bool cloudBlockLocalCode;
                                     List<string> whitelist;
@@ -2899,7 +2932,7 @@ namespace SchoolFilter.Controller
 
                                 if (tickCounter % 4 == 0)
                                 {
-                                    PurgeUnauthorizedBrowserExtensions();
+                                    PurgeUnauthorizedBrowserExtensions(lastCloudBlockLocalCode);
                                 }
                                 EnforceInstalledGameBlock(lastCloudBlockLocalCode);
                                 if (!WindowsIdentity.GetCurrent().IsSystem)
@@ -3237,7 +3270,158 @@ namespace SchoolFilter.Controller
             "felcaaldnbdncclmgdcncolpebgiejap", // Google Sheets
             "aapocclcgogkmnckokdopfmhonfmgoek", // Google Slides
             "apdfllckaahabafndbhieahigkjlhalf", // Google Drive
-            "mhjfbmdgcfjbbpaeojofohoefgiehjai"  // Built-in Chromium PDF Viewer
+            "mhjfbmdgcfjbbpaeojofohoefgiehjai", // Built-in Chromium PDF Viewer
+            "aapbdbdomjkkjkaonfhkkikfgjllcleb"  // Google Translate
+        };
+
+        private static readonly string[] BlockedGameProcessSubstrings = new string[]
+        {
+            "asphalt", "gameloft", "a278ab0d", "subwaysurfer", "hillclimb", "candycrush",
+            "roblox", "minecraft", "tlauncher", "fortnite", "valorant", "genshin",
+            "stumbleguy", "brawlstars", "templerun", "fruitninja", "angrybird", "sonicdash",
+            "forzahorizon", "forzamotorsport", "geometrydash", "solitairecollection",
+            "bluestacks", "ldplayer", "gameloop", "mumuplayer", "retroarch",
+            "psiphon", "ultrasurf", "windscribe", "protonvpn", "overwolf", "curseforge",
+            "krunker", "poppyplaytime", "balatro", "brotato", "vampiresurvivor",
+            "brawlhalla", "clashroyale", "clashofclans", "fallguys", "amongus",
+            "rocketleague", "trackmania", "eurotrucks", "needforspeed", "moderncombat",
+            "sniperfury", "minionrush", "dragonmania", "farmheroes", "pixelgun",
+            "magictiles", "wotblitz", "lunarclient", "badlion", "prismlauncher"
+        };
+
+        private static readonly string[] BlockedGameCompanySubstrings = new string[]
+        {
+            "gameloft", "king.com", "fingersoft", "rovio", "supercell", "playrix",
+            "mojang", "roblox", "epic games", "riot games", "valve", "electronic arts",
+            "ubisoft", "activision", "blizzard", "zynga", "miniclip", "outfit7",
+            "kiloo", "sybo", "zeptolab", "innersloth", "mihoyo", "hoyoverse",
+            "cognosphere", "halfbrick", "imangi", "playtika", "moon active",
+            "scopely", "wargaming", "gaijin", "rockstar games", "plarium",
+            "crazygames", "poki"
+        };
+
+        private static readonly string[] GameExtensionBoundaryKeywords = new string[]
+        {
+            "game", "games", "gaming", "arcade", "dino", "surf", "2048", "slope",
+            "uno", "ludo", "gba", "nes", "snes", "vpn", "proxy", "hola",
+            "poker", "slots", "chess", "snake", "mario", "sonic", "drift",
+            "clicker", "shooter", "sniper", "zombie", "casino", "pinball",
+            "bowling", "billiards", "checkers", "monopoly", "sudoku", "tycoon",
+            "parkour", "stickman", "soundboard", "emulator", "flash"
+        };
+
+        private static readonly string[] GameExtensionExactKeywords = new string[]
+        {
+            "unblocked", "subway surfers", "flappy bird", "tetris", "pac-man", "pacman",
+            "minecraft", "roblox", "asphalt", "retro bowl", "geometry dash", "moto x3m",
+            "cookie clicker", "run 3", "tunnel rush", "basketball stars", "solitaire",
+            "minesweeper", "mahjong", "ruffle", "flash player", "dosbox", "poki",
+            "crazygames", "coolmath", "krunker", "slither", "agar.io", "diep.io",
+            "paper.io", "1v1.lol", "funkin", "fnaf", "tower defense", "idle game",
+            "battle royale", "ultrasurf", "psiphon", "browsec", "urban vpn",
+            "touch vpn", "zenmate", "veepn", "hoxx", "windscribe", "unblocker",
+            "משחק", "משחקים", "סנייק", "טטריס", "סוליטר", "פאקמן", "אספלט", "שולה מוקשים"
+        };
+
+        private static readonly string[] GameExtensionFileSignatures = new string[]
+        {
+            ".unityweb", ".swf", ".pck", ".gba", ".nes", ".smc", ".sfc", ".nds", ".n64",
+            "c2runtime.js", "c3runtime.js", "phaser.js", "phaser.min.js",
+            "unityloader.js", "ruffle.js", "dosbox.js", "turbowarp"
+        };
+
+        private static readonly string[] SafeNonGameAppxPrefixes = new string[]
+        {
+            "Microsoft.WindowsStore", "Microsoft.DesktopAppInstaller", "Microsoft.StorePurchaseApp",
+            "Microsoft.Services.Store", "Microsoft.WindowsCalculator", "Microsoft.Paint",
+            "Microsoft.ScreenSketch", "Microsoft.WindowsSnippingTool", "Microsoft.Photos",
+            "Microsoft.WindowsNotepad", "Microsoft.WindowsCamera", "Microsoft.WindowsTerminal",
+            "Microsoft.WindowsSoundRecorder", "Microsoft.SoundRecorder", "Microsoft.Whiteboard",
+            "Microsoft.Office", "Microsoft.MicrosoftOfficeHub", "Microsoft.OneDrive",
+            "Microsoft.MicrosoftEdge", "Microsoft.VCLibs", "Microsoft.UI.Xaml", "Microsoft.NET",
+            "Microsoft.WindowsAppRuntime", "Microsoft.DirectX", "Microsoft.HEIF", "Microsoft.VP9",
+            "Microsoft.WebMedia", "Microsoft.AV1", "Microsoft.HEVC", "Microsoft.MPEG2",
+            "Microsoft.RawImage", "Microsoft.WebpImage", "Microsoft.LanguageExperiencePack",
+            "Microsoft.SecHealthUI", "Microsoft.AAD", "Microsoft.AccountsControl",
+            "Microsoft.BioEnrollment", "Microsoft.CredDialogHost", "Microsoft.LockApp",
+            "Microsoft.Win32WebViewHost", "Microsoft.XboxIdentityProvider", "Microsoft.XboxGameCallableUI",
+            "Microsoft.XboxSpeechToTextOverlay", "Microsoft.Xbox.TCUI", "Microsoft.GamingServices",
+            "Microsoft.YourPhone", "Microsoft.Todos", "Microsoft.WindowsAlarms",
+            "Microsoft.WindowsFeedbackHub", "Microsoft.WindowsMaps", "Microsoft.GetHelp",
+            "Microsoft.Getstarted", "Microsoft.People", "Microsoft.BingWeather", "Microsoft.BingNews",
+            "Microsoft.ZuneMusic", "Microsoft.ZuneVideo", "MicrosoftTeams", "MSTeams",
+            "Windows.", "NVIDIACorp", "Intel", "Realtek", "Synaptics", "AppUp.",
+            "Dell", "HP", "Lenovo", "ASUS", "Acer", "Canon", "Epson", "Brother",
+            "Adobe", "Zoom", "Clipchamp"
+        };
+
+        private static readonly string[] GameAppxKeywords = new string[]
+        {
+            "a278ab0d", "gameloft", "asphalt", "legendsunite", "king.com", "candycrush",
+            "farmheroes", "fingersoft", "hillclimb", "rovio", "angrybirds", "supercell",
+            "playrix", "roblox", "mojang", "minecraft", "epicgames", "fortnite", "riotgames",
+            "electronicarts", "ubisoft", "activision", "zynga", "miniclip", "outfit7",
+            "kiloo", "sybo", "subwaysurfers", "zeptolab", "innersloth", "amongus",
+            "mihoyo", "hoyoverse", "cognosphere", "netease", "voodoo", "ketchapp",
+            "halfbrick", "fruitninja", "imangi", "templerun", "playtika", "moonactive",
+            "scopely", "wargaming", "wotblitz", "gaijin", "rockstar", "plarium",
+            "crazygames", "poki", "forza", "sonicdash", "geometrydash", "stumbleguys",
+            "brawlstars", "brawlhalla", "fallguys", "pixelgun", "magictiles",
+            "microsoftsolitairecollection", "microsoftminesweeper", "microsoftmahjong",
+            "microsoftsudoku", "microsoftjigsaw", "microsoftbingo", "microsoftcasualgames",
+            "microsoft.gamingapp", "microsoft.xboxapp", "solitaire", "minesweeper",
+            "mahjong", "sudoku", "pacman", "tetris", "flappybird", "crossyroad",
+            "cuttherope", "badpiggies", "plantsvszombies", "zuma", "bejeweled", "2048",
+            "retroarch", "ppsspp", "dolphin", "bluestacks", "ldplayer", "gameloop",
+            "unblocked", "racing", "drift", "sniper", "shooter", "zombie", "tycoon",
+            "clicker", "parkour", "stickman", "arcade", "casino", "poker", "slots",
+            "ludo", "checkers", "backgammon", "monopoly", "uno"
+        };
+
+        private static readonly string[] SafeNonGameWin32Keywords = new string[]
+        {
+            "windows", "microsoft office", "office 365", "microsoft 365", "google chrome",
+            "microsoft edge", "mozilla firefox", "visual studio", "vs code", "python",
+            "node.js", "nodejs", "git ", "java ", "oracle java", ".net ", "directx",
+            "redistributable", "veyon", "schoolfilter", "adobe", "zoom", "teams",
+            "onedrive", "nvidia", "intel", "amd ", "realtek", "driver", "defender",
+            "antivirus", "barilan", "bar-ilan", "otzar", "responsa", "toratemet",
+            "7-zip", "winrar", "vlc", "notepad++", "anydesk", "teamviewer",
+            "libreoffice", "sumatrapdf", "foxit", "audacity", "gimp", "inkscape"
+        };
+
+        private static readonly string[] GameWin32Keywords = new string[]
+        {
+            "asphalt", "gameloft", "roblox", "minecraft", "tlauncher", "lunar client",
+            "badlion", "prismlauncher", "multimc", "fortnite", "epic games", "steam",
+            "counter-strike", "dota", "half-life", "grand theft auto", "gta ", "fivem",
+            "riot games", "valorant", "league of legends", "battle.net", "overwatch",
+            "hearthstone", "ea app", "origin", "ubisoft connect", "gog galaxy", "itch",
+            "playnite", "heroic", "overwolf", "curseforge", "modrinth", "wemod",
+            "cheat engine", "bluestacks", "ldplayer", "noxplayer", "memu", "mumu",
+            "gameloop", "retroarch", "dosbox", "ppsspp", "dolphin", "pcsx2",
+            "geometry dash", "subway surfers", "hill climb", "candy crush", "angry birds",
+            "fruit ninja", "temple run", "stumble guys", "among us", "fall guys",
+            "rocket league", "trackmania", "euro truck", "need for speed", "forza",
+            "world of tanks", "war thunder", "genshin impact", "honkai", "osu!",
+            "terraria", "undertale", "cuphead", "hollow knight", "celeste",
+            "stardew valley", "balatro", "brotato", "vampire survivors",
+            "plants vs. zombies", "chicken invaders", "icy tower", "little fighter",
+            "red alert", "age of empires", "stronghold", "worms", "krunker",
+            "opera gx", "turbowarp", "scratch desktop", "psiphon", "ultrasurf",
+            "windscribe", "protonvpn", "cloudflare warp", "tor browser"
+        };
+
+        private static readonly string[] GameShortcutKeywords = new string[]
+        {
+            "asphalt", "gameloft", "roblox", "minecraft", "tlauncher", "lunar client",
+            "badlion", "fortnite", "epic games", "steam", "valorant", "league of legends",
+            "riot client", "battle.net", "bluestacks", "ldplayer", "gameloop", "mumu",
+            "retroarch", "candy crush", "subway surfers", "hill climb", "angry birds",
+            "fruit ninja", "temple run", "stumble guys", "brawl stars", "among us",
+            "fall guys", "geometry dash", "opera gx", "turbowarp", "psiphon",
+            "ultrasurf", "windscribe", "protonvpn", "cloudflare warp", "tor browser",
+            "solitaire", "minesweeper", "mahjong", "xbox"
         };
 
         private static readonly string[] BrowserOfflineGameTitleKeywords = new string[]
@@ -3280,10 +3464,10 @@ namespace SchoolFilter.Controller
         {
             "\\games\\", "\\game\\", "\\משחקים\\", "\\משחק\\", "\\steamapps\\", "\\epic games\\",
             "\\gog games\\", "\\riot games\\", "\\origin games\\", "\\ubisoft\\", "\\xboxgames\\",
-            "\\plarium\\", "\\tlauncher\\", "\\.minecraft\\", "\\roblox\\", "\\bluestacks\\",
+            "\\modifiablewindowsapps\\", "\\plarium\\", "\\tlauncher\\", "\\.minecraft\\", "\\roblox\\", "\\bluestacks\\",
             "\\ldplayer\\", "\\nox\\", "\\memu\\", "\\retroarch\\", "\\dosbox\\",
             "\\microsoft.microsoftsolitairecollection", "\\microsoft.msminesweeper",
-            "\\gameloft\\", "\\asphalt\\", "\\a278ab0d.", "\\itch\\", "\\turbowarp\\",
+            "\\gameloft", "\\asphalt", "\\a278ab0d.", "\\itch\\", "\\turbowarp\\",
             "\\scratch desktop\\", "\\godot\\", "\\mumu\\", "\\gameloop\\", "\\overwolf\\"
         };
 
@@ -3375,27 +3559,23 @@ namespace SchoolFilter.Controller
             }
             catch {}
 
-            // Lock down Microsoft Store so students cannot browse or download games during class
+            // Lock down Microsoft Store across HKLM, HKCU, and all loaded user hives so students cannot open or download Store games
+            ApplyWindowsStorePolicyToHive(Registry.LocalMachine, "", blockExtensions);
+            ApplyWindowsStorePolicyToHive(Registry.CurrentUser, "", blockExtensions);
             try
             {
-                using (RegistryKey storeKey = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Microsoft\WindowsStore"))
+                foreach (string sid in Registry.Users.GetSubKeyNames())
                 {
-                    if (storeKey != null)
+                    if (sid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase) &&
+                        !sid.EndsWith("_Classes", StringComparison.OrdinalIgnoreCase))
                     {
-                        if (blockExtensions)
-                        {
-                            storeKey.SetValue("RemoveWindowsStore", 1, RegistryValueKind.DWord);
-                        }
-                        else
-                        {
-                            storeKey.DeleteValue("RemoveWindowsStore", false);
-                        }
+                        ApplyWindowsStorePolicyToHive(Registry.Users, sid + "\\", blockExtensions);
                     }
                 }
             }
             catch {}
 
-            // Enforce Mozilla Firefox proxy, DoH & local-code WebsiteFilter policies
+            // Enforce Mozilla Firefox proxy, DoH, ExtensionSettings & local-code WebsiteFilter policies
             try
             {
                 using (RegistryKey ffKey = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Mozilla\Firefox"))
@@ -3405,6 +3585,7 @@ namespace SchoolFilter.Controller
                         if (blockExtensions)
                         {
                             ffKey.SetValue("DisableDeveloperTools", 1, RegistryValueKind.DWord);
+                            ffKey.SetValue("ExtensionSettings", BuildFirefoxExtensionSettingsJson(LoadRemovedFirefoxAddonIds()), RegistryValueKind.String);
                             using (RegistryKey proxyKey = ffKey.CreateSubKey("Proxy"))
                             {
                                 if (proxyKey != null)
@@ -3453,6 +3634,7 @@ namespace SchoolFilter.Controller
                         else
                         {
                             ffKey.DeleteValue("DisableDeveloperTools", false);
+                            ffKey.DeleteValue("ExtensionSettings", false);
                             try { ffKey.DeleteSubKeyTree("WebsiteFilter", false); } catch {}
                             using (RegistryKey proxyKey = ffKey.CreateSubKey("Proxy"))
                             {
@@ -3478,6 +3660,30 @@ namespace SchoolFilter.Controller
             catch {}
         }
 
+        private static void ApplyWindowsStorePolicyToHive(RegistryKey root, string prefix, bool blockStore)
+        {
+            try
+            {
+                using (RegistryKey storeKey = root.CreateSubKey(prefix + @"SOFTWARE\Policies\Microsoft\WindowsStore"))
+                {
+                    if (storeKey == null) return;
+                    if (blockStore)
+                    {
+                        storeKey.SetValue("RemoveWindowsStore", 1, RegistryValueKind.DWord);
+                        storeKey.SetValue("AutoDownload", 2, RegistryValueKind.DWord);
+                        storeKey.SetValue("RequirePrivateStoreOnly", 1, RegistryValueKind.DWord);
+                    }
+                    else
+                    {
+                        storeKey.DeleteValue("RemoveWindowsStore", false);
+                        storeKey.DeleteValue("AutoDownload", false);
+                        storeKey.DeleteValue("RequirePrivateStoreOnly", false);
+                    }
+                }
+            }
+            catch {}
+        }
+
         private static void ApplyBrowserPolicyToHive(RegistryKey root, string prefix, string policyPath, bool blockExtensions, bool blockLocalCode)
         {
             try
@@ -3497,20 +3703,12 @@ namespace SchoolFilter.Controller
                         key.SetValue("BlockExternalExtensions", 1, RegistryValueKind.DWord);
                         key.SetValue("DeveloperToolsAvailability", 2, RegistryValueKind.DWord);
 
-                        using (RegistryKey blockKey = key.CreateSubKey("ExtensionInstallBlocklist"))
-                        {
-                            if (blockKey != null)
-                            {
-                                blockKey.SetValue("1", "*", RegistryValueKind.String);
-                            }
-                        }
-                        using (RegistryKey allowKey = key.CreateSubKey("ExtensionInstallAllowlist"))
-                        {
-                            if (allowKey != null)
-                            {
-                                allowKey.SetValue("1", "ghbmnnjooekpmoecnnnilnnbdlolhkhi", RegistryValueKind.String);
-                            }
-                        }
+                        // Remove legacy blocklist/allowlist so Chromium never skips ExtensionSettings (atomic policy group)
+                        try { key.DeleteSubKeyTree("ExtensionInstallBlocklist", false); } catch {}
+                        try { key.DeleteSubKeyTree("ExtensionInstallAllowlist", false); } catch {}
+
+                        string extSettingsJson = BuildChromiumExtensionSettingsJson(LoadRemovedGameExtensionIds());
+                        key.SetValue("ExtensionSettings", extSettingsJson, RegistryValueKind.String);
 
                         if (blockLocalCode)
                         {
@@ -3575,7 +3773,9 @@ namespace SchoolFilter.Controller
                         key.DeleteValue("AllowSurfGame", false);
                         key.DeleteValue("BlockExternalExtensions", false);
                         key.DeleteValue("DeveloperToolsAvailability", false);
+                        key.DeleteValue("ExtensionSettings", false);
                         try { key.DeleteSubKeyTree("ExtensionInstallBlocklist", false); } catch {}
+                        try { key.DeleteSubKeyTree("ExtensionInstallAllowlist", false); } catch {}
                         try { key.DeleteSubKeyTree("URLBlocklist", false); } catch {}
                         try { key.DeleteSubKeyTree("URLAllowlist", false); } catch {}
                         try { key.DeleteSubKeyTree("JavaScriptBlockedForUrls", false); } catch {}
@@ -3585,18 +3785,521 @@ namespace SchoolFilter.Controller
             catch {}
         }
 
-        private static void PurgeUnauthorizedBrowserExtensions()
+        private static bool IsSafeDefaultExtensionId(string extId)
         {
-            bool removedAnyExtension = false;
+            if (string.IsNullOrEmpty(extId)) return false;
+            foreach (string safeId in SafeGoogleDefaultExtensionIds)
+            {
+                if (string.Equals(extId, safeId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool IsValidChromiumExtensionId(string extId)
+        {
+            if (string.IsNullOrEmpty(extId) || extId.Length != 32) return false;
+            for (int i = 0; i < 32; i++)
+            {
+                char c = extId[i];
+                if (c < 'a' || c > 'p') return false;
+            }
+            return true;
+        }
+
+        private static bool IsValidFirefoxAddonId(string addonId)
+        {
+            if (string.IsNullOrEmpty(addonId) || addonId.Length > 128) return false;
+            for (int i = 0; i < addonId.Length; i++)
+            {
+                char c = addonId[i];
+                bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                          (c >= '0' && c <= '9') || c == '.' || c == '-' ||
+                          c == '_' || c == '@' || c == '{' || c == '}';
+                if (!ok) return false;
+            }
+            return true;
+        }
+
+        private static List<string> LoadRemovedGameExtensionIds()
+        {
+            List<string> result = new List<string>();
+            lock (RemovedExtensionsLock)
+            {
+                try
+                {
+                    if (File.Exists(RemovedGameExtensionsFilePath))
+                    {
+                        foreach (string line in File.ReadAllLines(RemovedGameExtensionsFilePath, Encoding.UTF8))
+                        {
+                            string id = (line ?? "").Trim().ToLowerInvariant();
+                            if (IsValidChromiumExtensionId(id) && !IsSafeDefaultExtensionId(id) && !result.Contains(id))
+                            {
+                                result.Add(id);
+                            }
+                        }
+                    }
+                }
+                catch {}
+            }
+            return result;
+        }
+
+        private static bool AddRemovedGameExtensionIds(IEnumerable<string> newIds)
+        {
+            if (newIds == null) return false;
+            bool added = false;
+            lock (RemovedExtensionsLock)
+            {
+                try
+                {
+                    List<string> current = new List<string>();
+                    if (File.Exists(RemovedGameExtensionsFilePath))
+                    {
+                        foreach (string line in File.ReadAllLines(RemovedGameExtensionsFilePath, Encoding.UTF8))
+                        {
+                            string existing = (line ?? "").Trim().ToLowerInvariant();
+                            if (IsValidChromiumExtensionId(existing) && !IsSafeDefaultExtensionId(existing) && !current.Contains(existing))
+                            {
+                                current.Add(existing);
+                            }
+                        }
+                    }
+                    foreach (string rawId in newIds)
+                    {
+                        string id = (rawId ?? "").Trim().ToLowerInvariant();
+                        if (IsValidChromiumExtensionId(id) && !IsSafeDefaultExtensionId(id) && !current.Contains(id))
+                        {
+                            current.Add(id);
+                            added = true;
+                        }
+                    }
+                    if (added)
+                    {
+                        if (!Directory.Exists(DataDir)) Directory.CreateDirectory(DataDir);
+                        File.WriteAllLines(RemovedGameExtensionsFilePath, current.ToArray(), Encoding.UTF8);
+                    }
+                }
+                catch {}
+            }
+            return added;
+        }
+
+        private static readonly string RemovedFirefoxAddonsFilePath = Path.Combine(DataDir, "removed_firefox_addons.txt");
+
+        private static List<string> LoadRemovedFirefoxAddonIds()
+        {
+            List<string> result = new List<string>();
+            lock (RemovedExtensionsLock)
+            {
+                try
+                {
+                    if (File.Exists(RemovedFirefoxAddonsFilePath))
+                    {
+                        foreach (string line in File.ReadAllLines(RemovedFirefoxAddonsFilePath, Encoding.UTF8))
+                        {
+                            string id = (line ?? "").Trim();
+                            if (IsValidFirefoxAddonId(id) && !result.Contains(id))
+                            {
+                                result.Add(id);
+                            }
+                        }
+                    }
+                }
+                catch {}
+            }
+            return result;
+        }
+
+        private static bool AddRemovedFirefoxAddonIds(IEnumerable<string> newIds)
+        {
+            if (newIds == null) return false;
+            bool added = false;
+            lock (RemovedExtensionsLock)
+            {
+                try
+                {
+                    List<string> current = new List<string>();
+                    if (File.Exists(RemovedFirefoxAddonsFilePath))
+                    {
+                        foreach (string line in File.ReadAllLines(RemovedFirefoxAddonsFilePath, Encoding.UTF8))
+                        {
+                            string existing = (line ?? "").Trim();
+                            if (IsValidFirefoxAddonId(existing) && !current.Contains(existing))
+                            {
+                                current.Add(existing);
+                            }
+                        }
+                    }
+                    foreach (string rawId in newIds)
+                    {
+                        string id = (rawId ?? "").Trim();
+                        if (IsValidFirefoxAddonId(id) && !current.Contains(id))
+                        {
+                            current.Add(id);
+                            added = true;
+                        }
+                    }
+                    if (added)
+                    {
+                        if (!Directory.Exists(DataDir)) Directory.CreateDirectory(DataDir);
+                        File.WriteAllLines(RemovedFirefoxAddonsFilePath, current.ToArray(), Encoding.UTF8);
+                    }
+                }
+                catch {}
+            }
+            return added;
+        }
+
+        private static string BuildChromiumExtensionSettingsJson(IEnumerable<string> removedGameExtIds)
+        {
+            StringBuilder sb = new StringBuilder();
+            sb.Append("{\"*\":{\"installation_mode\":\"blocked\",\"blocked_install_message\":\"התקנת תוספים חסומה במהלך השיעור (SchoolFilter)\"}");
+
+            HashSet<string> emitted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string safeId in SafeGoogleDefaultExtensionIds)
+            {
+                string clean = (safeId ?? "").Trim().ToLowerInvariant();
+                if (IsValidChromiumExtensionId(clean) && !emitted.Contains(clean))
+                {
+                    emitted.Add(clean);
+                    sb.Append(",\"").Append(clean).Append("\":{\"installation_mode\":\"allowed\"}");
+                }
+            }
+
+            if (removedGameExtIds != null)
+            {
+                foreach (string rawId in removedGameExtIds)
+                {
+                    string clean = (rawId ?? "").Trim().ToLowerInvariant();
+                    if (IsValidChromiumExtensionId(clean) && !emitted.Contains(clean))
+                    {
+                        emitted.Add(clean);
+                        sb.Append(",\"").Append(clean).Append("\":{\"installation_mode\":\"removed\"}");
+                    }
+                }
+            }
+
+            sb.Append("}");
+            return sb.ToString();
+        }
+
+        private static string BuildFirefoxExtensionSettingsJson(IEnumerable<string> removedFirefoxAddonIds)
+        {
+            StringBuilder sb = new StringBuilder();
+            sb.Append("{\"*\":{\"installation_mode\":\"blocked\"}");
+            HashSet<string> emitted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (removedFirefoxAddonIds != null)
+            {
+                foreach (string rawId in removedFirefoxAddonIds)
+                {
+                    string clean = (rawId ?? "").Trim();
+                    if (IsValidFirefoxAddonId(clean) && !emitted.Contains(clean))
+                    {
+                        emitted.Add(clean);
+                        sb.Append(",\"").Append(EscapeJsonStr(clean)).Append("\":{\"installation_mode\":\"blocked\"}");
+                    }
+                }
+            }
+            sb.Append("}");
+            return sb.ToString();
+        }
+
+        private static string DecodeJsonStringValue(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            string s = raw.Replace("\\/", "/").Replace("\\\"", "\"").Replace("\\\\", "\\").Replace("\\n", " ").Replace("\\r", "").Replace("\\t", " ");
+            return Regex.Replace(s, "\\\\u([0-9a-fA-F]{4})", delegate(Match m)
+            {
+                int code = Convert.ToInt32(m.Groups[1].Value, 16);
+                return ((char)code).ToString();
+            });
+        }
+
+        private static string ExtractJsonStringField(string json, string fieldName)
+        {
+            if (string.IsNullOrEmpty(json) || string.IsNullOrEmpty(fieldName)) return "";
             try
             {
-                List<string> userDataRoots = new List<string>();
+                Match m = Regex.Match(json, "\"" + Regex.Escape(fieldName) + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"", RegexOptions.IgnoreCase);
+                if (m.Success)
+                {
+                    return DecodeJsonStringValue(m.Groups[1].Value).Trim();
+                }
+            }
+            catch {}
+            return "";
+        }
+
+        private static string ResolveExtensionLocaleMessages(string versionDir, string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf("__MSG_", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return text ?? "";
+            }
+            try
+            {
+                string localesDir = Path.Combine(versionDir, "_locales");
+                if (!Directory.Exists(localesDir)) return text;
+
+                List<string> candidateLocaleFiles = new List<string>();
+                string[] preferred = new string[] { "en", "en_US", "en_GB", "he", "iw" };
+                foreach (string loc in preferred)
+                {
+                    string f = Path.Combine(Path.Combine(localesDir, loc), "messages.json");
+                    if (File.Exists(f)) candidateLocaleFiles.Add(f);
+                }
+                foreach (string sub in Directory.GetDirectories(localesDir))
+                {
+                    string f = Path.Combine(sub, "messages.json");
+                    if (File.Exists(f) && !candidateLocaleFiles.Contains(f))
+                    {
+                        candidateLocaleFiles.Add(f);
+                    }
+                }
+                if (candidateLocaleFiles.Count == 0) return text;
+
+                string localeJson = "";
+                foreach (string f in candidateLocaleFiles)
+                {
+                    try
+                    {
+                        localeJson += "\n" + File.ReadAllText(f, Encoding.UTF8);
+                    }
+                    catch {}
+                }
+
+                return Regex.Replace(text, "__MSG_([A-Za-z0-9_@]+)__", delegate(Match m)
+                {
+                    string msgKey = m.Groups[1].Value;
+                    Match km = Regex.Match(localeJson, "\"" + Regex.Escape(msgKey) + "\"\\s*:\\s*\\{[^{}]*?\"message\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+                    if (km.Success)
+                    {
+                        return DecodeJsonStringValue(km.Groups[1].Value);
+                    }
+                    return m.Value;
+                }, RegexOptions.IgnoreCase);
+            }
+            catch
+            {
+                return text;
+            }
+        }
+
+        private static bool MatchesExtensionKeyword(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            string lower = text.ToLowerInvariant();
+            foreach (string kw in GameExtensionExactKeywords)
+            {
+                if (lower.Contains(kw))
+                {
+                    return true;
+                }
+            }
+            foreach (string bkw in GameExtensionBoundaryKeywords)
+            {
+                if (Regex.IsMatch(lower, "\\b" + Regex.Escape(bkw) + "\\b"))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool ClassifyExtensionDirectory(string extId, string extDir, out string detectedName)
+        {
+            detectedName = "";
+            if (!string.IsNullOrEmpty(extId) && IsSafeDefaultExtensionId(extId))
+            {
+                return false;
+            }
+            if (string.IsNullOrEmpty(extDir) || !Directory.Exists(extDir))
+            {
+                return false;
+            }
+
+            try
+            {
+                List<string> candidateVersionDirs = new List<string>();
+                if (File.Exists(Path.Combine(extDir, "manifest.json")))
+                {
+                    candidateVersionDirs.Add(extDir);
+                }
+                else
+                {
+                    string[] subDirs = Directory.GetDirectories(extDir);
+                    Array.Sort(subDirs, StringComparer.OrdinalIgnoreCase);
+                    for (int i = subDirs.Length - 1; i >= 0; i--)
+                    {
+                        if (File.Exists(Path.Combine(subDirs[i], "manifest.json")))
+                        {
+                            candidateVersionDirs.Add(subDirs[i]);
+                        }
+                    }
+                }
+
+                foreach (string verDir in candidateVersionDirs)
+                {
+                    string manifestPath = Path.Combine(verDir, "manifest.json");
+                    string manifestJson = File.ReadAllText(manifestPath, Encoding.UTF8);
+
+                    string rawName = ExtractJsonStringField(manifestJson, "name");
+                    string rawShortName = ExtractJsonStringField(manifestJson, "short_name");
+                    string rawDesc = ExtractJsonStringField(manifestJson, "description");
+                    string rawTitle = ExtractJsonStringField(manifestJson, "default_title");
+                    string homeUrl = ExtractJsonStringField(manifestJson, "homepage_url");
+
+                    string resolvedName = ResolveExtensionLocaleMessages(verDir, rawName);
+                    string resolvedShort = ResolveExtensionLocaleMessages(verDir, rawShortName);
+                    string resolvedDesc = ResolveExtensionLocaleMessages(verDir, rawDesc);
+                    string resolvedTitle = ResolveExtensionLocaleMessages(verDir, rawTitle);
+
+                    string displayCandidate = !string.IsNullOrEmpty(resolvedName) ? resolvedName :
+                                              (!string.IsNullOrEmpty(resolvedShort) ? resolvedShort :
+                                              (!string.IsNullOrEmpty(resolvedTitle) ? resolvedTitle : extId));
+
+                    string combinedMeta = resolvedName + " " + resolvedShort + " " + resolvedTitle + " " + resolvedDesc + " " + homeUrl;
+                    if (MatchesExtensionKeyword(combinedMeta))
+                    {
+                        detectedName = displayCandidate;
+                        return true;
+                    }
+
+                    // Deep file signature scan inside extension folder (catches disguised games like "Study Helper" containing Unity/Construct/Ruffle/SWF)
+                    bool hasWasm = false;
+                    bool hasGameAudioOrHtml = false;
+                    int scanned = 0;
+                    Stack<string> dirs = new Stack<string>();
+                    dirs.Push(verDir);
+                    while (dirs.Count > 0 && scanned < 250)
+                    {
+                        string cur = dirs.Pop();
+                        try
+                        {
+                            foreach (string f in Directory.GetFiles(cur))
+                            {
+                                scanned++;
+                                string fn = Path.GetFileName(f).ToLowerInvariant();
+                                foreach (string sig in GameExtensionFileSignatures)
+                                {
+                                    if (fn == sig || fn.EndsWith(sig))
+                                    {
+                                        detectedName = displayCandidate;
+                                        return true;
+                                    }
+                                }
+                                if (fn.EndsWith(".wasm")) hasWasm = true;
+                                if (fn.EndsWith(".ogg") || fn.EndsWith(".mp3") || fn.EndsWith(".wav") || fn == "game.html" || fn == "game.js")
+                                {
+                                    hasGameAudioOrHtml = true;
+                                }
+                                if (hasWasm && hasGameAudioOrHtml)
+                                {
+                                    detectedName = displayCandidate;
+                                    return true;
+                                }
+                                if (scanned >= 250) break;
+                            }
+                            foreach (string sub in Directory.GetDirectories(cur))
+                            {
+                                string subName = Path.GetFileName(sub).ToLowerInvariant();
+                                if (subName != "_locales" && subName != "_metadata")
+                                {
+                                    dirs.Push(sub);
+                                }
+                            }
+                        }
+                        catch {}
+                    }
+                }
+            }
+            catch {}
+
+            return false;
+        }
+
+        private static bool TryForceDeleteDirectory(string dirPath)
+        {
+            if (string.IsNullOrEmpty(dirPath) || !Directory.Exists(dirPath)) return false;
+            try
+            {
+                Stack<string> stack = new Stack<string>();
+                stack.Push(dirPath);
+                while (stack.Count > 0)
+                {
+                    string cur = stack.Pop();
+                    try
+                    {
+                        foreach (string f in Directory.GetFiles(cur))
+                        {
+                            try { File.SetAttributes(f, FileAttributes.Normal); } catch {}
+                        }
+                        foreach (string d in Directory.GetDirectories(cur))
+                        {
+                            try { File.SetAttributes(d, FileAttributes.Normal); } catch {}
+                            stack.Push(d);
+                        }
+                    }
+                    catch {}
+                }
+                Directory.Delete(dirPath, true);
+                return !Directory.Exists(dirPath);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool TryForceDeleteFile(string filePath)
+        {
+            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return false;
+            try
+            {
+                File.SetAttributes(filePath, FileAttributes.Normal);
+                File.Delete(filePath);
+                return !File.Exists(filePath);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void PurgeUnauthorizedBrowserExtensions()
+        {
+            PurgeUnauthorizedBrowserExtensions(true);
+        }
+
+        private static void PurgeUnauthorizedBrowserExtensions(bool blockLocalCode)
+        {
+            List<string> detectedGameExtIds = new List<string>();
+            List<string> detectedFirefoxAddonIds = new List<string>();
+            string firstRemovedName = "";
+            bool removedOrFlaggedAny = false;
+
+            try
+            {
+                List<string> chromiumUserDataRoots = new List<string>();
+                List<string> firefoxProfilesRoots = new List<string>();
+
                 string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string roamingAppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
                 if (!string.IsNullOrEmpty(localAppData))
                 {
-                    userDataRoots.Add(Path.Combine(localAppData, @"Google\Chrome\User Data"));
-                    userDataRoots.Add(Path.Combine(localAppData, @"Microsoft\Edge\User Data"));
-                    userDataRoots.Add(Path.Combine(localAppData, @"BraveSoftware\Brave-Browser\User Data"));
+                    chromiumUserDataRoots.Add(Path.Combine(localAppData, @"Google\Chrome\User Data"));
+                    chromiumUserDataRoots.Add(Path.Combine(localAppData, @"Microsoft\Edge\User Data"));
+                    chromiumUserDataRoots.Add(Path.Combine(localAppData, @"BraveSoftware\Brave-Browser\User Data"));
+                    chromiumUserDataRoots.Add(Path.Combine(localAppData, @"Vivaldi\User Data"));
+                }
+                if (!string.IsNullOrEmpty(roamingAppData))
+                {
+                    chromiumUserDataRoots.Add(Path.Combine(roamingAppData, @"Opera Software\Opera Stable"));
+                    chromiumUserDataRoots.Add(Path.Combine(roamingAppData, @"Opera Software\Opera GX Stable"));
+                    firefoxProfilesRoots.Add(Path.Combine(roamingAppData, @"Mozilla\Firefox\Profiles"));
                 }
 
                 string usersDir = Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"..\Users"));
@@ -3611,45 +4314,197 @@ namespace SchoolFilter.Controller
                         string uLocal = Path.Combine(userDir, @"AppData\Local");
                         if (Directory.Exists(uLocal))
                         {
-                            userDataRoots.Add(Path.Combine(uLocal, @"Google\Chrome\User Data"));
-                            userDataRoots.Add(Path.Combine(uLocal, @"Microsoft\Edge\User Data"));
-                            userDataRoots.Add(Path.Combine(uLocal, @"BraveSoftware\Brave-Browser\User Data"));
+                            string[] localPaths = new string[]
+                            {
+                                Path.Combine(uLocal, @"Google\Chrome\User Data"),
+                                Path.Combine(uLocal, @"Microsoft\Edge\User Data"),
+                                Path.Combine(uLocal, @"BraveSoftware\Brave-Browser\User Data"),
+                                Path.Combine(uLocal, @"Vivaldi\User Data")
+                            };
+                            foreach (string lp in localPaths)
+                            {
+                                if (!chromiumUserDataRoots.Contains(lp)) chromiumUserDataRoots.Add(lp);
+                            }
+                        }
+                        string uRoaming = Path.Combine(userDir, @"AppData\Roaming");
+                        if (Directory.Exists(uRoaming))
+                        {
+                            string[] roamingPaths = new string[]
+                            {
+                                Path.Combine(uRoaming, @"Opera Software\Opera Stable"),
+                                Path.Combine(uRoaming, @"Opera Software\Opera GX Stable")
+                            };
+                            foreach (string rp in roamingPaths)
+                            {
+                                if (!chromiumUserDataRoots.Contains(rp)) chromiumUserDataRoots.Add(rp);
+                            }
+                            string ffProf = Path.Combine(uRoaming, @"Mozilla\Firefox\Profiles");
+                            if (!firefoxProfilesRoots.Contains(ffProf)) firefoxProfilesRoots.Add(ffProf);
                         }
                     }
                 }
 
-                foreach (string userDataDir in userDataRoots)
+                // 1. Scan Chromium browsers (Chrome, Edge, Brave, Vivaldi, Opera)
+                foreach (string userDataDir in chromiumUserDataRoots)
                 {
                     try
                     {
                         if (!Directory.Exists(userDataDir)) continue;
-                        foreach (string profileDir in Directory.GetDirectories(userDataDir))
+                        List<string> profileDirs = new List<string>(Directory.GetDirectories(userDataDir));
+                        if (Directory.Exists(Path.Combine(userDataDir, "Extensions")) && !profileDirs.Contains(userDataDir))
                         {
-                            string extRoot = Path.Combine(profileDir, "Extensions");
-                            if (!Directory.Exists(extRoot)) continue;
+                            profileDirs.Add(userDataDir);
+                        }
 
-                            foreach (string extDir in Directory.GetDirectories(extRoot))
+                        foreach (string profileDir in profileDirs)
+                        {
+                            // 1a. Standard store/CRX extensions under Extensions\<id>
+                            string extRoot = Path.Combine(profileDir, "Extensions");
+                            if (Directory.Exists(extRoot))
                             {
-                                string extId = Path.GetFileName(extDir) ?? "";
-                                bool isSafeDefault = false;
-                                foreach (string safeId in SafeGoogleDefaultExtensionIds)
+                                foreach (string extDir in Directory.GetDirectories(extRoot))
                                 {
-                                    if (string.Equals(extId, safeId, StringComparison.OrdinalIgnoreCase))
+                                    string extId = (Path.GetFileName(extDir) ?? "").Trim().ToLowerInvariant();
+                                    if (string.IsNullOrEmpty(extId) || extId == "temp" || IsSafeDefaultExtensionId(extId)) continue;
+
+                                    string extDisplayName;
+                                    bool isGameExt = ClassifyExtensionDirectory(extId, extDir, out extDisplayName);
+
+                                    if (isGameExt)
                                     {
-                                        isSafeDefault = true;
-                                        break;
+                                        if (IsValidChromiumExtensionId(extId) && !detectedGameExtIds.Contains(extId))
+                                        {
+                                            detectedGameExtIds.Add(extId);
+                                        }
+                                        if (string.IsNullOrEmpty(firstRemovedName))
+                                        {
+                                            firstRemovedName = !string.IsNullOrEmpty(extDisplayName) ? extDisplayName : extId;
+                                        }
+                                        removedOrFlaggedAny = true;
+
+                                        // Permanently delete game/VPN/proxy extension files and profile storage
+                                        TryForceDeleteDirectory(extDir);
+                                        TryForceDeleteDirectory(Path.Combine(profileDir, @"Local Extension Settings\" + extId));
+                                        TryForceDeleteDirectory(Path.Combine(profileDir, @"Sync Extension Settings\" + extId));
+                                        TryForceDeleteDirectory(Path.Combine(profileDir, @"Managed Extension Settings\" + extId));
+                                        TryForceDeleteDirectory(Path.Combine(profileDir, @"Storage\ext\" + extId));
+                                        string idbDir = Path.Combine(profileDir, "IndexedDB");
+                                        if (Directory.Exists(idbDir))
+                                        {
+                                            foreach (string idbSub in Directory.GetDirectories(idbDir, "chrome-extension_" + extId + "*"))
+                                            {
+                                                TryForceDeleteDirectory(idbSub);
+                                            }
+                                        }
                                     }
-                                }
-                                if (!isSafeDefault)
-                                {
-                                    try
-                                    {
-                                        Directory.Delete(extDir, true);
-                                        removedAnyExtension = true;
-                                    }
-                                    catch {}
                                 }
                             }
+
+                            // 1b. Unpacked/sideloaded extensions referenced in Preferences
+                            string prefFile = Path.Combine(profileDir, "Preferences");
+                            if (File.Exists(prefFile))
+                            {
+                                try
+                                {
+                                    string prefText = File.ReadAllText(prefFile, Encoding.UTF8);
+                                    MatchCollection pathMatches = Regex.Matches(prefText, "\"path\"\\s*:\\s*\"((?:[A-Za-z]:\\\\\\\\|\\\\\\\\)[^\"]+)\"");
+                                    foreach (Match pm in pathMatches)
+                                    {
+                                        string unpackedPath = DecodeJsonStringValue(pm.Groups[1].Value);
+                                        if (string.IsNullOrEmpty(unpackedPath) || !Directory.Exists(unpackedPath)) continue;
+
+                                        string unpackedLower = unpackedPath.ToLowerInvariant();
+                                        if (unpackedLower.Contains("\\extensions\\") || unpackedLower.Contains("\\program files")) continue;
+
+                                        // Walk backwards up to 8KB to find the 32-char extension ID key
+                                        string foundId = "";
+                                        int lookStart = Math.Max(0, pm.Index - 8192);
+                                        string snippet = prefText.Substring(lookStart, pm.Index - lookStart);
+                                        MatchCollection idMatches = Regex.Matches(snippet, "\"([a-p]{32})\"\\s*:\\s*\\{");
+                                        if (idMatches.Count > 0)
+                                        {
+                                            foundId = idMatches[idMatches.Count - 1].Groups[1].Value.ToLowerInvariant();
+                                        }
+                                        if (IsSafeDefaultExtensionId(foundId)) continue;
+
+                                        string unpackedName;
+                                        bool isUserWritableLocation = unpackedLower.Contains("\\downloads\\") ||
+                                                                      unpackedLower.Contains("\\desktop\\") ||
+                                                                      unpackedLower.Contains("\\documents\\") ||
+                                                                      unpackedLower.Contains("\\temp\\") ||
+                                                                      IsRemovableDrivePath(unpackedPath);
+                                        if (ClassifyExtensionDirectory(foundId, unpackedPath, out unpackedName) || isUserWritableLocation)
+                                        {
+                                            if (IsValidChromiumExtensionId(foundId) && !detectedGameExtIds.Contains(foundId))
+                                            {
+                                                detectedGameExtIds.Add(foundId);
+                                            }
+                                            if (string.IsNullOrEmpty(firstRemovedName))
+                                            {
+                                                firstRemovedName = !string.IsNullOrEmpty(unpackedName) ? unpackedName : Path.GetFileName(unpackedPath);
+                                            }
+                                            if (IsSafeDedicatedGameFolder(unpackedPath) && isUserWritableLocation)
+                                            {
+                                                TryForceDeleteDirectory(unpackedPath);
+                                            }
+                                            removedOrFlaggedAny = true;
+                                        }
+                                    }
+                                }
+                                catch {}
+                            }
+                        }
+                    }
+                    catch {}
+                }
+
+                // 2. Scan Mozilla Firefox profiles (extensions.json + extensions\*.xpi)
+                foreach (string ffProfRoot in firefoxProfilesRoots)
+                {
+                    try
+                    {
+                        if (!Directory.Exists(ffProfRoot)) continue;
+                        foreach (string profileDir in Directory.GetDirectories(ffProfRoot))
+                        {
+                            string extJsonPath = Path.Combine(profileDir, "extensions.json");
+                            if (!File.Exists(extJsonPath)) continue;
+                            try
+                            {
+                                string json = File.ReadAllText(extJsonPath, Encoding.UTF8);
+                                MatchCollection idMatches = Regex.Matches(json, "\"id\"\\s*:\\s*\"([^\"]+)\"");
+                                foreach (Match im in idMatches)
+                                {
+                                    string addonId = im.Groups[1].Value.Trim();
+                                    if (!IsValidFirefoxAddonId(addonId)) continue;
+                                    string lowerId = addonId.ToLowerInvariant();
+                                    if (lowerId.EndsWith("@mozilla.org") || lowerId.EndsWith("@search.mozilla.org") || lowerId.StartsWith("langpack-"))
+                                    {
+                                        continue;
+                                    }
+
+                                    int sliceStart = Math.Max(0, im.Index - 200);
+                                    int sliceLen = Math.Min(json.Length - sliceStart, 2200);
+                                    string slice = json.Substring(sliceStart, sliceLen);
+                                    string addonName = ExtractJsonStringField(slice, "name");
+                                    string addonDesc = ExtractJsonStringField(slice, "description");
+                                    if (MatchesExtensionKeyword(addonId + " " + addonName + " " + addonDesc))
+                                    {
+                                        if (!detectedFirefoxAddonIds.Contains(addonId))
+                                        {
+                                            detectedFirefoxAddonIds.Add(addonId);
+                                        }
+                                        if (string.IsNullOrEmpty(firstRemovedName))
+                                        {
+                                            firstRemovedName = !string.IsNullOrEmpty(addonName) ? addonName : addonId;
+                                        }
+                                        string xpiPath = Path.Combine(Path.Combine(profileDir, "extensions"), addonId + ".xpi");
+                                        TryForceDeleteFile(xpiPath);
+                                        TryForceDeleteDirectory(Path.Combine(Path.Combine(profileDir, "extensions"), addonId));
+                                        removedOrFlaggedAny = true;
+                                    }
+                                }
+                            }
+                            catch {}
                         }
                     }
                     catch {}
@@ -3657,11 +4512,20 @@ namespace SchoolFilter.Controller
             }
             catch {}
 
-            if (removedAnyExtension)
+            bool newChromiumAdded = AddRemovedGameExtensionIds(detectedGameExtIds);
+            bool newFirefoxAdded = AddRemovedFirefoxAddonIds(detectedFirefoxAddonIds);
+            if ((newChromiumAdded || newFirefoxAdded) && IsAdministrator())
             {
-                // Note: Do not forcefully kill open browsers so students' open work/tabs are never lost.
-                // Group Policy (ExtensionInstallBlocklist) prevents game extensions from executing.
-                RecordOrShowKilledGame("תוסף משחק בדפדפן (Chrome/Edge Extension)");
+                // Immediately push ExtensionSettings ("removed" in Chromium, "blocked" in Firefox) so running browsers uninstall them live
+                EnforceBrowserExtensionPolicies(true, blockLocalCode);
+            }
+
+            if (removedOrFlaggedAny)
+            {
+                string label = !string.IsNullOrEmpty(firstRemovedName)
+                    ? "תוסף משחק בדפדפן (" + firstRemovedName + ")"
+                    : "תוסף משחק בדפדפן (Chrome/Edge Extension)";
+                RecordOrShowKilledGame(label);
             }
         }
 
@@ -3677,6 +4541,13 @@ namespace SchoolFilter.Controller
                         StringBuilder sb = new StringBuilder(1024);
                         int size = sb.Capacity;
                         if (QueryFullProcessImageName(hProc, 0, sb, ref size) && size > 0)
+                        {
+                            return sb.ToString();
+                        }
+                        // Fallback with PROCESS_NAME_NATIVE (1) for GDK / virtual volume mounted Store games
+                        sb.Clear();
+                        size = sb.Capacity;
+                        if (QueryFullProcessImageName(hProc, 1, sb, ref size) && size > 0)
                         {
                             return sb.ToString();
                         }
@@ -4392,6 +5263,32 @@ namespace SchoolFilter.Controller
             return false;
         }
 
+        private static string MatchGameProcessSubstring(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            string lower = text.ToLowerInvariant();
+            foreach (string sub in BlockedGameProcessSubstrings)
+            {
+                if (lower.Contains(sub))
+                {
+                    if (sub == "asphalt" || sub == "gameloft" || sub == "a278ab0d") return "Asphalt / Gameloft";
+                    return text;
+                }
+            }
+            return null;
+        }
+
+        private static bool MatchesBlockedGameCompany(string companyName)
+        {
+            if (string.IsNullOrEmpty(companyName)) return false;
+            string lower = companyName.ToLowerInvariant();
+            foreach (string comp in BlockedGameCompanySubstrings)
+            {
+                if (lower.Contains(comp)) return true;
+            }
+            return false;
+        }
+
         private static string DetectInstalledGameOrExtension(Process p, bool blockLocalCode, out bool isBrowserWindowOnly, out bool isLocalCodeBlock)
         {
             isBrowserWindowOnly = false;
@@ -4408,6 +5305,16 @@ namespace SchoolFilter.Controller
             if (BlockedGameProcesses.TryGetValue(procName, out knownGameName))
             {
                 return knownGameName;
+            }
+
+            // 1a. Substring match on process name (works in Session 0 SYSTEM even when MainWindowTitle or OpenProcess is unavailable!)
+            if (!SafeNonGameProcesses.Contains(procName))
+            {
+                string subProcMatch = MatchGameProcessSubstring(procName);
+                if (!string.IsNullOrEmpty(subProcMatch))
+                {
+                    return !string.IsNullOrEmpty(title) ? title : subProcMatch;
+                }
             }
 
             // 1b. Local HTML Application & Script Hosts (must run BEFORE C:\Windows\ exclusion!)
@@ -4679,21 +5586,59 @@ namespace SchoolFilter.Controller
                     }
                 }
 
-                // 3. Check FileVersionInfo OriginalFilename BEFORE SafeNonGameProcesses (catches games renamed to vlc.exe, python.exe, chrome.exe, etc.!)
+                // Catch GDK / XboxGames / ModifiableWindowsApps / \\?\Volume{...}\ mounted games anywhere outside Windows & InstallDir
+                if (!SafeNonGameProcesses.Contains(procName))
+                {
+                    string pathSubMatch = MatchGameProcessSubstring(lowerPath);
+                    if (!string.IsNullOrEmpty(pathSubMatch))
+                    {
+                        return !string.IsNullOrEmpty(title) ? title : pathSubMatch;
+                    }
+                }
+
+                // 3. Check FileVersionInfo OriginalFilename / InternalName / ProductName / CompanyName BEFORE SafeNonGameProcesses (catches games renamed to vlc.exe, python.exe, chrome.exe, etc.!)
                 try
                 {
                     FileVersionInfo fvi = FileVersionInfo.GetVersionInfo(exePath);
                     if (fvi != null)
                     {
                         string origName = Path.GetFileNameWithoutExtension(fvi.OriginalFilename ?? "");
-                        if (!string.IsNullOrEmpty(origName) && BlockedGameProcesses.TryGetValue(origName, out knownGameName))
+                        if (!string.IsNullOrEmpty(origName))
                         {
-                            return knownGameName;
+                            if (BlockedGameProcesses.TryGetValue(origName, out knownGameName))
+                            {
+                                return knownGameName;
+                            }
+                            string origSub = MatchGameProcessSubstring(origName);
+                            if (!string.IsNullOrEmpty(origSub))
+                            {
+                                return !string.IsNullOrEmpty(title) ? title : origSub;
+                            }
                         }
                         string internalName = Path.GetFileNameWithoutExtension(fvi.InternalName ?? "");
-                        if (!string.IsNullOrEmpty(internalName) && BlockedGameProcesses.TryGetValue(internalName, out knownGameName))
+                        if (!string.IsNullOrEmpty(internalName))
                         {
-                            return knownGameName;
+                            if (BlockedGameProcesses.TryGetValue(internalName, out knownGameName))
+                            {
+                                return knownGameName;
+                            }
+                            string intSub = MatchGameProcessSubstring(internalName);
+                            if (!string.IsNullOrEmpty(intSub))
+                            {
+                                return !string.IsNullOrEmpty(title) ? title : intSub;
+                            }
+                        }
+                        if (!SafeNonGameProcesses.Contains(procName))
+                        {
+                            string prodSub = MatchGameProcessSubstring(fvi.ProductName ?? "");
+                            if (!string.IsNullOrEmpty(prodSub))
+                            {
+                                return !string.IsNullOrEmpty(fvi.ProductName) ? fvi.ProductName : prodSub;
+                            }
+                            if (MatchesBlockedGameCompany(fvi.CompanyName))
+                            {
+                                return !string.IsNullOrEmpty(fvi.ProductName) ? fvi.ProductName : (!string.IsNullOrEmpty(title) ? title : procName);
+                            }
                         }
                     }
                 }
@@ -4966,6 +5911,39 @@ namespace SchoolFilter.Controller
                             }
                             if (match)
                             {
+                                // Also terminate the hosted UWP child process (fullscreen DirectX/GDK games like Asphalt often ignore WM_CLOSE on ApplicationFrameHost)
+                                try
+                                {
+                                    List<uint> childPids = new List<uint>();
+                                    EnumChildWindows(hwnd, delegate(IntPtr childHwnd, IntPtr childParam)
+                                    {
+                                        uint cPid;
+                                        GetWindowThreadProcessId(childHwnd, out cPid);
+                                        if (cPid > 4 && cPid != pid && !childPids.Contains(cPid))
+                                        {
+                                            childPids.Add(cPid);
+                                        }
+                                        return true;
+                                    }, IntPtr.Zero);
+
+                                    foreach (uint cPid in childPids)
+                                    {
+                                        try
+                                        {
+                                            using (Process cp = Process.GetProcessById((int)cPid))
+                                            {
+                                                string cName = cp.ProcessName ?? "";
+                                                if (!SafeNonGameProcesses.Contains(cName))
+                                                {
+                                                    try { cp.Kill(); } catch {}
+                                                }
+                                            }
+                                        }
+                                        catch {}
+                                    }
+                                }
+                                catch {}
+
                                 PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
                                 RecordOrShowKilledGame("חלון חנות/משחק (" + winTitle + ")", "game");
                             }
@@ -4978,12 +5956,601 @@ namespace SchoolFilter.Controller
             catch {}
         }
 
+        private static bool IsSafeDedicatedGameFolder(string dirPath)
+        {
+            if (string.IsNullOrEmpty(dirPath)) return false;
+            try
+            {
+                string trimmed = dirPath.Trim().TrimEnd('\\', '/');
+                if (trimmed.Length < 4) return false;
+                if (trimmed.StartsWith("\\\\?\\", StringComparison.OrdinalIgnoreCase)) return false;
+
+                string full = Path.GetFullPath(trimmed).TrimEnd('\\');
+                string lower = full.ToLowerInvariant();
+                if (lower.Length <= 3) return false; // Drive root like C:
+
+                string winDir = (Environment.GetFolderPath(Environment.SpecialFolder.Windows) ?? @"C:\Windows").TrimEnd('\\').ToLowerInvariant();
+                string pf = (Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) ?? @"C:\Program Files").TrimEnd('\\').ToLowerInvariant();
+                string pfx86 = (Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) ?? @"C:\Program Files (x86)").TrimEnd('\\').ToLowerInvariant();
+                string progData = (Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) ?? @"C:\ProgramData").TrimEnd('\\').ToLowerInvariant();
+                string installLower = (InstallDir ?? @"C:\Program Files\SchoolFilter").TrimEnd('\\').ToLowerInvariant();
+                string defaultInstallLower = Path.Combine(pf, "schoolfilter").ToLowerInvariant();
+
+                if (lower == winDir || lower.StartsWith(winDir + "\\")) return false;
+                if (lower == pf || lower == pfx86 || lower == progData) return false;
+                if (lower == installLower || lower.StartsWith(installLower + "\\")) return false;
+                if (lower == defaultInstallLower || lower.StartsWith(defaultInstallLower + "\\")) return false;
+                if (lower.StartsWith(pf + "\\windowsapps") && lower.IndexOf('\\', pf.Length + 13) < 0) return false;
+                if (lower == @"c:\users" || lower == @"c:\users\public") return false;
+
+                // Protect user profile root and standard user shell folders
+                string[] parts = lower.Split('\\');
+                if (parts.Length >= 3 && parts[0].EndsWith(":") && parts[1] == "users")
+                {
+                    if (parts.Length == 3) return false; // C:\Users\<user>
+                    if (parts.Length == 4)
+                    {
+                        string sub = parts[3];
+                        if (sub == "desktop" || sub == "downloads" || sub == "documents" ||
+                            sub == "pictures" || sub == "videos" || sub == "music" ||
+                            sub == "appdata" || sub == "favorites" || sub == "links" || sub == "contacts")
+                        {
+                            return false;
+                        }
+                    }
+                    if (parts.Length == 5 && parts[3] == "appdata")
+                    {
+                        if (parts[4] == "local" || parts[4] == "roaming" || parts[4] == "locallow") return false;
+                    }
+                    if (parts.Length == 6 && parts[3] == "appdata" &&
+                        (parts[5] == "temp" || parts[5] == "programs" || parts[5] == "microsoft"))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsRemovableGameAppxPackage(string pkgName, string publisher, string displayName)
+        {
+            string cleanName = (pkgName ?? "").Trim();
+            if (string.IsNullOrEmpty(cleanName)) return false;
+
+            foreach (string safePrefix in SafeNonGameAppxPrefixes)
+            {
+                if (cleanName.StartsWith(safePrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+
+            string combined = (cleanName + " " + (publisher ?? "") + " " + (displayName ?? "")).ToLowerInvariant();
+            foreach (string kw in GameAppxKeywords)
+            {
+                if (combined.Contains(kw))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool IsRemovableWin32Game(string displayName, string publisher, string installLocation)
+        {
+            string cleanDisplay = (displayName ?? "").Trim();
+            if (string.IsNullOrEmpty(cleanDisplay)) return false;
+
+            string combined = (cleanDisplay + " " + (publisher ?? "") + " " + (installLocation ?? "")).ToLowerInvariant();
+            foreach (string safeKw in SafeNonGameWin32Keywords)
+            {
+                if (combined.Contains(safeKw))
+                {
+                    return false;
+                }
+            }
+
+            foreach (string gameKw in GameWin32Keywords)
+            {
+                if (combined.Contains(gameKw))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool IsSafePortableGamePathToDelete(string exePath)
+        {
+            if (string.IsNullOrEmpty(exePath)) return false;
+            try
+            {
+                string lower = exePath.ToLowerInvariant();
+                if (!(lower.Contains("\\downloads\\") || lower.Contains("\\desktop\\") ||
+                      lower.Contains("\\documents\\") || lower.Contains("\\temp\\")))
+                {
+                    return false;
+                }
+                string fileNameNoExt = Path.GetFileNameWithoutExtension(exePath) ?? "";
+                if (string.IsNullOrEmpty(fileNameNoExt) || SafeNonGameProcesses.Contains(fileNameNoExt))
+                {
+                    return false;
+                }
+                string lowerName = fileNameNoExt.ToLowerInvariant();
+                if (lowerName == "java" || lowerName == "javaw" || lowerName == "py" ||
+                    lowerName == "python" || lowerName == "pythonw" || lowerName == "node" ||
+                    lowerName == "deno" || lowerName == "bun" || lowerName == "php" ||
+                    lowerName == "ruby" || lowerName == "mshta" || lowerName == "wscript" ||
+                    lowerName == "cscript" || lowerName == "hh")
+                {
+                    return false;
+                }
+                return File.Exists(exePath);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void KillProcessesInDirectory(string dirPath)
+        {
+            if (string.IsNullOrEmpty(dirPath)) return;
+            string normDir = dirPath.TrimEnd('\\').ToLowerInvariant() + "\\";
+            int myPid = Process.GetCurrentProcess().Id;
+            Process[] procs = null;
+            try
+            {
+                procs = Process.GetProcesses();
+                foreach (Process p in procs)
+                {
+                    try
+                    {
+                        if (p.Id <= 4 || p.Id == myPid) continue;
+                        string pPath = GetProcessExecutablePath(p);
+                        if (!string.IsNullOrEmpty(pPath) && pPath.ToLowerInvariant().StartsWith(normDir))
+                        {
+                            try { p.Kill(); p.WaitForExit(1000); } catch {}
+                        }
+                    }
+                    catch {}
+                    finally
+                    {
+                        try { p.Dispose(); } catch {}
+                    }
+                }
+            }
+            catch {}
+        }
+
+        private static string RunEncodedPowerShell(string script, int timeoutMs)
+        {
+            try
+            {
+                string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+                ProcessStartInfo psi = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + encoded)
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                using (Process p = Process.Start(psi))
+                {
+                    if (p == null) return "";
+                    string output = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(timeoutMs);
+                    return output ?? "";
+                }
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        private static bool ExtractExecutableAndArgs(string cmdLine, out string exePath, out string args)
+        {
+            exePath = "";
+            args = "";
+            if (string.IsNullOrEmpty(cmdLine)) return false;
+            string trimmed = cmdLine.Trim();
+            if (trimmed.StartsWith("\""))
+            {
+                int endQuote = trimmed.IndexOf('"', 1);
+                if (endQuote > 1)
+                {
+                    exePath = trimmed.Substring(1, endQuote - 1).Trim();
+                    args = (endQuote + 1 < trimmed.Length) ? trimmed.Substring(endQuote + 1).Trim() : "";
+                    return !string.IsNullOrEmpty(exePath);
+                }
+            }
+            int exeIdx = trimmed.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            if (exeIdx > 0)
+            {
+                int splitAt = exeIdx + 4;
+                exePath = trimmed.Substring(0, splitAt).Trim();
+                args = (splitAt < trimmed.Length) ? trimmed.Substring(splitAt).Trim() : "";
+                return !string.IsNullOrEmpty(exePath);
+            }
+            return false;
+        }
+
+        private static void TriggerInstalledGameUninstallSweepAsync(bool forceImmediate)
+        {
+            if (!IsAdministrator()) return;
+            DateTime nowUtc = DateTime.UtcNow;
+            if (!forceImmediate && (nowUtc - LastGameUninstallSweepUtc).TotalSeconds < 20.0)
+            {
+                return;
+            }
+            if (Interlocked.CompareExchange(ref IsGameUninstallSweepRunning, 1, 0) != 0)
+            {
+                return;
+            }
+
+            LastGameUninstallSweepUtc = nowUtc;
+            Thread t = new Thread(() =>
+            {
+                try
+                {
+                    PurgeInstalledGamesNow();
+                }
+                catch {}
+                finally
+                {
+                    LastGameUninstallSweepUtc = DateTime.UtcNow;
+                    Interlocked.Exchange(ref IsGameUninstallSweepRunning, 0);
+                }
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        private static void PurgeInstalledGamesNow()
+        {
+            if (!IsAdministrator()) return;
+            List<string> removedGames = new List<string>();
+
+            // Phase 1: Uninstall Microsoft Store / UWP / GDK game packages (including Asphalt 8/9/Legends Unite, Roblox, Candy Crush, etc.)
+            try
+            {
+                string enumScript =
+                    "$ErrorActionPreference = 'SilentlyContinue'\r\n" +
+                    "Get-AppxPackage -AllUsers | ForEach-Object {\r\n" +
+                    "    $dn = ''\r\n" +
+                    "    if ($_.InstallLocation -and (Test-Path (Join-Path $_.InstallLocation 'AppxManifest.xml'))) {\r\n" +
+                    "        try {\r\n" +
+                    "            [xml]$m = Get-Content (Join-Path $_.InstallLocation 'AppxManifest.xml') -Raw\r\n" +
+                    "            $dn = [string]$m.Package.Properties.DisplayName\r\n" +
+                    "        } catch {}\r\n" +
+                    "    }\r\n" +
+                    "    \"$($_.Name)`t$($_.PackageFullName)`t$($_.Publisher)`t$($_.InstallLocation)`t$dn\"\r\n" +
+                    "}\r\n";
+
+                string listOut = RunEncodedPowerShell(enumScript, 20000);
+                if (!string.IsNullOrEmpty(listOut))
+                {
+                    string[] lines = listOut.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    foreach (string line in lines)
+                    {
+                        string[] cols = line.Split('\t');
+                        if (cols.Length < 2) continue;
+                        string pkgName = cols[0].Trim();
+                        string pkgFullName = cols[1].Trim();
+                        string publisher = (cols.Length > 2) ? cols[2].Trim() : "";
+                        string installLoc = (cols.Length > 3) ? cols[3].Trim() : "";
+                        string dispName = (cols.Length > 4) ? cols[4].Trim() : "";
+
+                        if (!IsRemovableGameAppxPackage(pkgName, publisher, dispName)) continue;
+
+                        if (!string.IsNullOrEmpty(installLoc))
+                        {
+                            KillProcessesInDirectory(installLoc);
+                        }
+
+                        string safeFull = pkgFullName.Replace("'", "''");
+                        string safePkg = pkgName.Replace("'", "''");
+                        string removeScript =
+                            "$ErrorActionPreference = 'SilentlyContinue'\r\n" +
+                            "Remove-AppxPackage -Package '" + safeFull + "' -AllUsers\r\n" +
+                            "Remove-AppxPackage -Package '" + safeFull + "'\r\n" +
+                            "Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -eq '" + safePkg + "' } | ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName }\r\n";
+                        RunEncodedPowerShell(removeScript, 25000);
+
+                        if (!string.IsNullOrEmpty(installLoc) && IsSafeDedicatedGameFolder(installLoc) && Directory.Exists(installLoc))
+                        {
+                            TryForceDeleteDirectory(installLoc);
+                        }
+
+                        string label = (!string.IsNullOrEmpty(dispName) && !dispName.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
+                            ? dispName
+                            : pkgName;
+                        if (!removedGames.Contains(label)) removedGames.Add(label);
+                    }
+                }
+            }
+            catch {}
+
+            // Phase 2: Uninstall Win32 & per-user installed games listed in Uninstall registry hives
+            try
+            {
+                List<KeyValuePair<RegistryKey, string>> uninstallRoots = new List<KeyValuePair<RegistryKey, string>>();
+                uninstallRoots.Add(new KeyValuePair<RegistryKey, string>(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"));
+                uninstallRoots.Add(new KeyValuePair<RegistryKey, string>(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"));
+
+                try
+                {
+                    foreach (string sid in Registry.Users.GetSubKeyNames())
+                    {
+                        if (sid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase) &&
+                            !sid.EndsWith("_Classes", StringComparison.OrdinalIgnoreCase))
+                        {
+                            uninstallRoots.Add(new KeyValuePair<RegistryKey, string>(Registry.Users, sid + @"\Software\Microsoft\Windows\CurrentVersion\Uninstall"));
+                        }
+                    }
+                }
+                catch {}
+
+                foreach (KeyValuePair<RegistryKey, string> rootPair in uninstallRoots)
+                {
+                    try
+                    {
+                        using (RegistryKey uRoot = rootPair.Key.OpenSubKey(rootPair.Value, true))
+                        {
+                            if (uRoot == null) continue;
+                            foreach (string subName in uRoot.GetSubKeyNames())
+                            {
+                                try
+                                {
+                                    string displayName = "";
+                                    string publisher = "";
+                                    string installLocation = "";
+                                    string quietUninstall = "";
+                                    string uninstallStr = "";
+
+                                    using (RegistryKey appKey = uRoot.OpenSubKey(subName, false))
+                                    {
+                                        if (appKey == null) continue;
+                                        displayName = (appKey.GetValue("DisplayName") as string) ?? "";
+                                        publisher = (appKey.GetValue("Publisher") as string) ?? "";
+                                        installLocation = (appKey.GetValue("InstallLocation") as string) ?? "";
+                                        quietUninstall = (appKey.GetValue("QuietUninstallString") as string) ?? "";
+                                        uninstallStr = (appKey.GetValue("UninstallString") as string) ?? "";
+                                    }
+
+                                    if (!IsRemovableWin32Game(displayName, publisher, installLocation)) continue;
+
+                                    if (!string.IsNullOrEmpty(installLocation))
+                                    {
+                                        KillProcessesInDirectory(installLocation);
+                                    }
+
+                                    string uninstExe = "";
+                                    string uninstArgs = "";
+                                    bool canRunSilent = false;
+
+                                    Match msiMatch = Regex.Match(uninstallStr + " " + quietUninstall, "\\{[0-9A-Fa-f\\-]{36}\\}");
+                                    if (msiMatch.Success && (uninstallStr + " " + quietUninstall).IndexOf("msiexec", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        uninstExe = "msiexec.exe";
+                                        uninstArgs = "/X" + msiMatch.Value + " /qn /norestart";
+                                        canRunSilent = true;
+                                    }
+                                    else if (!string.IsNullOrEmpty(quietUninstall) && ExtractExecutableAndArgs(quietUninstall, out uninstExe, out uninstArgs))
+                                    {
+                                        canRunSilent = File.Exists(uninstExe);
+                                    }
+                                    else if (!string.IsNullOrEmpty(uninstallStr) && ExtractExecutableAndArgs(uninstallStr, out uninstExe, out uninstArgs))
+                                    {
+                                        string lowerExe = uninstExe.ToLowerInvariant();
+                                        if (File.Exists(uninstExe) && (lowerExe.Contains("unins0") || File.Exists(Path.Combine(Path.GetDirectoryName(uninstExe) ?? "", "unins000.dat"))))
+                                        {
+                                            uninstArgs = (uninstArgs + " /VERYSILENT /SUPPRESSMSGBOXES /NORESTART").Trim();
+                                            canRunSilent = true;
+                                        }
+                                    }
+
+                                    if (canRunSilent && !string.IsNullOrEmpty(uninstExe))
+                                    {
+                                        try
+                                        {
+                                            ProcessStartInfo psi = new ProcessStartInfo(uninstExe, uninstArgs)
+                                            {
+                                                CreateNoWindow = true,
+                                                UseShellExecute = false,
+                                                WindowStyle = ProcessWindowStyle.Hidden
+                                            };
+                                            using (Process up = Process.Start(psi))
+                                            {
+                                                if (up != null) up.WaitForExit(10000);
+                                            }
+                                        }
+                                        catch {}
+                                    }
+
+                                    if (!string.IsNullOrEmpty(installLocation) && IsSafeDedicatedGameFolder(installLocation) && Directory.Exists(installLocation))
+                                    {
+                                        KillProcessesInDirectory(installLocation);
+                                        TryForceDeleteDirectory(installLocation);
+                                    }
+                                    else if (!string.IsNullOrEmpty(uninstExe))
+                                    {
+                                        string uDir = Path.GetDirectoryName(uninstExe) ?? "";
+                                        if (IsSafeDedicatedGameFolder(uDir) && Directory.Exists(uDir))
+                                        {
+                                            KillProcessesInDirectory(uDir);
+                                            TryForceDeleteDirectory(uDir);
+                                        }
+                                    }
+
+                                    try { uRoot.DeleteSubKeyTree(subName, false); } catch {}
+                                    if (!removedGames.Contains(displayName)) removedGames.Add(displayName);
+                                }
+                                catch {}
+                            }
+                        }
+                    }
+                    catch {}
+                }
+            }
+            catch {}
+
+            // Phase 3: Remove unregistered per-user & machine game folders (Roblox, Minecraft, TLauncher, FiveM, XboxGames, Opera GX, etc.)
+            try
+            {
+                List<string> candidateDirs = new List<string>();
+                string usersDir = @"C:\Users";
+                if (Directory.Exists(usersDir))
+                {
+                    foreach (string userDir in Directory.GetDirectories(usersDir))
+                    {
+                        string[] userRelPaths = new string[]
+                        {
+                            @"AppData\Local\Roblox",
+                            @"AppData\Roaming\.minecraft",
+                            @"AppData\Roaming\.tlauncher",
+                            @"AppData\Roaming\TLauncher",
+                            @"AppData\Roaming\PrismLauncher",
+                            @"AppData\Roaming\MultiMC",
+                            @"AppData\Roaming\Badlion Client",
+                            @"AppData\Roaming\lunarclient",
+                            @".lunarclient",
+                            @"AppData\Local\osu!",
+                            @"AppData\Local\FiveM",
+                            @"AppData\Local\Overwolf",
+                            @"AppData\Local\itch",
+                            @"AppData\Roaming\itch",
+                            @"AppData\Roaming\ModrinthApp",
+                            @"AppData\Roaming\CurseForge",
+                            @"AppData\Local\Programs\Opera GX",
+                            @"AppData\Local\Programs\turbowarp-desktop"
+                        };
+                        foreach (string rel in userRelPaths)
+                        {
+                            candidateDirs.Add(Path.Combine(userDir, rel));
+                        }
+                    }
+                }
+
+                if (Directory.Exists(@"C:\XboxGames"))
+                {
+                    foreach (string sub in Directory.GetDirectories(@"C:\XboxGames"))
+                    {
+                        candidateDirs.Add(sub);
+                    }
+                }
+                candidateDirs.Add(@"C:\Games");
+                candidateDirs.Add(@"C:\משחקים");
+                candidateDirs.Add(@"C:\Riot Games");
+                candidateDirs.Add(@"C:\LDPlayer");
+
+                foreach (string dir in candidateDirs)
+                {
+                    try
+                    {
+                        if (!Directory.Exists(dir) || !IsSafeDedicatedGameFolder(dir)) continue;
+                        KillProcessesInDirectory(dir);
+                        if (TryForceDeleteDirectory(dir))
+                        {
+                            string folderLabel = Path.GetFileName(dir);
+                            if (!removedGames.Contains(folderLabel)) removedGames.Add(folderLabel);
+                        }
+                    }
+                    catch {}
+                }
+            }
+            catch {}
+
+            // Phase 4: Clean Desktop & Start Menu game shortcuts
+            try
+            {
+                List<string> shortcutDirs = new List<string>();
+                shortcutDirs.Add(@"C:\Users\Public\Desktop");
+                shortcutDirs.Add(@"C:\ProgramData\Microsoft\Windows\Start Menu\Programs");
+                if (Directory.Exists(@"C:\Users"))
+                {
+                    foreach (string userDir in Directory.GetDirectories(@"C:\Users"))
+                    {
+                        shortcutDirs.Add(Path.Combine(userDir, "Desktop"));
+                        shortcutDirs.Add(Path.Combine(userDir, @"AppData\Roaming\Microsoft\Windows\Start Menu\Programs"));
+                    }
+                }
+
+                List<string> dirsToScan = new List<string>();
+                foreach (string sd in shortcutDirs)
+                {
+                    if (!Directory.Exists(sd)) continue;
+                    dirsToScan.Add(sd);
+                    try
+                    {
+                        foreach (string sub in Directory.GetDirectories(sd))
+                        {
+                            dirsToScan.Add(sub);
+                        }
+                    }
+                    catch {}
+                }
+
+                foreach (string d in dirsToScan)
+                {
+                    try
+                    {
+                        foreach (string f in Directory.GetFiles(d))
+                        {
+                            string ext = Path.GetExtension(f).ToLowerInvariant();
+                            if (ext != ".lnk" && ext != ".url") continue;
+                            string baseName = (Path.GetFileNameWithoutExtension(f) ?? "").ToLowerInvariant();
+                            if (string.IsNullOrEmpty(baseName) || baseName.Contains("schoolfilter")) continue;
+
+                            bool isGameShortcut = false;
+                            foreach (string kw in GameShortcutKeywords)
+                            {
+                                if (kw == "xbox")
+                                {
+                                    if (baseName == "xbox" || baseName.StartsWith("xbox ") || baseName.Contains("xbox app") || baseName.Contains("xbox gaming"))
+                                    {
+                                        isGameShortcut = true;
+                                        break;
+                                    }
+                                }
+                                else if (baseName.Contains(kw))
+                                {
+                                    isGameShortcut = true;
+                                    break;
+                                }
+                            }
+                            if (isGameShortcut)
+                            {
+                                TryForceDeleteFile(f);
+                            }
+                        }
+                    }
+                    catch {}
+                }
+            }
+            catch {}
+
+            if (removedGames.Count > 0)
+            {
+                RecordOrShowKilledGame("המשחק " + removedGames[0] + " הוסר מהמחשב");
+            }
+        }
+
         private static void EnforceInstalledGameBlock(bool blockLocalCode)
         {
             try
             {
                 int currentPid = Process.GetCurrentProcess().Id;
                 Process[] allProcs = Process.GetProcesses();
+                bool killedStandaloneGame = false;
                 foreach (Process p in allProcs)
                 {
                     try
@@ -4996,6 +6563,7 @@ namespace SchoolFilter.Controller
 
                         if (!string.IsNullOrEmpty(gameDisplayName))
                         {
+                            string capturedExePath = GetProcessExecutablePath(p);
                             if (isBrowserWindowOnly && p.MainWindowHandle != IntPtr.Zero)
                             {
                                 PostMessage(p.MainWindowHandle, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
@@ -5023,6 +6591,44 @@ namespace SchoolFilter.Controller
                                     }
                                     catch {}
                                 }
+
+                                if (!isLocalCodeBlock)
+                                {
+                                    killedStandaloneGame = true;
+                                    if (IsSafePortableGamePathToDelete(capturedExePath))
+                                    {
+                                        Thread.Sleep(250);
+                                        TryForceDeleteFile(capturedExePath);
+                                        string parentDir = Path.GetDirectoryName(capturedExePath) ?? "";
+                                        if (IsSafeDedicatedGameFolder(parentDir))
+                                        {
+                                            string lowerParent = parentDir.ToLowerInvariant();
+                                            bool looksLikeGameDir = !string.IsNullOrEmpty(MatchGameProcessSubstring(Path.GetFileName(parentDir)));
+                                            if (!looksLikeGameDir)
+                                            {
+                                                foreach (string gfk in GameFolderKeywords)
+                                                {
+                                                    if (lowerParent.Contains(gfk)) { looksLikeGameDir = true; break; }
+                                                }
+                                            }
+                                            if (!looksLikeGameDir)
+                                            {
+                                                foreach (string sig in GameSignatureFiles)
+                                                {
+                                                    if (File.Exists(Path.Combine(parentDir, sig))) { looksLikeGameDir = true; break; }
+                                                }
+                                            }
+                                            if (!looksLikeGameDir && Directory.Exists(Path.Combine(parentDir, "MonoBleedingEdge")))
+                                            {
+                                                looksLikeGameDir = true;
+                                            }
+                                            if (looksLikeGameDir)
+                                            {
+                                                TryForceDeleteDirectory(parentDir);
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             RecordOrShowKilledGame(gameDisplayName, isLocalCodeBlock ? "local" : "game");
                         }
@@ -5032,6 +6638,11 @@ namespace SchoolFilter.Controller
                     {
                         try { p.Dispose(); } catch {}
                     }
+                }
+
+                if (killedStandaloneGame && IsAdministrator())
+                {
+                    TriggerInstalledGameUninstallSweepAsync(false);
                 }
 
                 EnforceVisibleGameWindows();

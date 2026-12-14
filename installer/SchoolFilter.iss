@@ -7,7 +7,7 @@
 ; =====================================================================
 
 #define MyAppName "SchoolFilter"
-#define MyAppVersion "3.7.1"
+#define MyAppVersion "3.7.2"
 #define MyAppPublisher "School IT Administration"
 #define MyAppExeName "SchoolFilterCtl.exe"
 
