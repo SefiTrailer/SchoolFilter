@@ -2237,6 +2237,88 @@ namespace SchoolFilter.Controller
             }
         }
 
+        private static readonly string[] OfficialUpdateUrls = new string[]
+        {
+            "https://school-filter-2026.web.app/dist/SchoolFilter_Setup.exe",
+            "https://sefitrailer.github.io/SchoolFilter/dist/SchoolFilter_Setup.exe",
+            "https://raw.githubusercontent.com/SefiTrailer/SchoolFilter/main/dist/SchoolFilter_Setup.exe"
+        };
+
+        private static string FetchRemoteInstallerSha256()
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
+                foreach (string url in OfficialUpdateUrls)
+                {
+                    try
+                    {
+                        string shaUrl = url + ".sha256?t=" + DateTime.UtcNow.Ticks;
+                        HttpWebRequest req = (HttpWebRequest)WebRequest.Create(shaUrl);
+                        req.Proxy = null;
+                        req.Timeout = 5000;
+                        req.UserAgent = "SchoolFilter-Updater/3.7.2";
+                        using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                        using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                        {
+                            string rawHashText = (sr.ReadToEnd() ?? "").Trim();
+                            string[] parts = rawHashText.Split(new char[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                            if (parts.Length > 0)
+                            {
+                                string expectedHash = parts[0].Trim().ToLowerInvariant();
+                                if (expectedHash.Length == 64 && Regex.IsMatch(expectedHash, "^[0-9a-f]{64}$"))
+                                {
+                                    return expectedHash;
+                                }
+                            }
+                        }
+                    }
+                    catch {}
+                }
+            }
+            catch {}
+            return null;
+        }
+
+        private static bool IsInstalledBinaryMatchingHash(string installedFilePath, string remoteExpectedSha256)
+        {
+            if (string.IsNullOrEmpty(installedFilePath) || string.IsNullOrEmpty(remoteExpectedSha256))
+            {
+                return false;
+            }
+            string cleanExpected = remoteExpectedSha256.Trim().ToLowerInvariant();
+            if (cleanExpected.Length != 64 || !Regex.IsMatch(cleanExpected, "^[0-9a-f]{64}$"))
+            {
+                return false;
+            }
+            try
+            {
+                if (!File.Exists(installedFilePath)) return false;
+                string localHash = ComputeFileSha256Hex(installedFilePath).ToLowerInvariant();
+                return string.Equals(localHash, cleanExpected, StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsLocalInstallationAlreadyUpToDate()
+        {
+            try
+            {
+                string installedSetupCopy = Path.Combine(InstallDir, "Uninstall.exe");
+                if (!File.Exists(installedSetupCopy)) return false;
+                string remoteHash = FetchRemoteInstallerSha256();
+                if (string.IsNullOrEmpty(remoteHash)) return false;
+                return IsInstalledBinaryMatchingHash(installedSetupCopy, remoteHash);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static bool ExecuteRemoteUpdate()
         {
             // Security hardening: only SYSTEM / Administrator may download and execute an update
@@ -2250,19 +2332,17 @@ namespace SchoolFilter.Controller
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
                 ServicePointManager.ServerCertificateValidationCallback = null;
 
-                // Strictly hardcoded official HTTPS endpoints only (no config.ini override, no file:// or local paths)
-                string[] candidateUrls = new string[]
+                // Skip redundant download & reinstall if local Uninstall.exe already matches the cloud installer SHA256
+                if (IsLocalInstallationAlreadyUpToDate())
                 {
-                    "https://school-filter-2026.web.app/dist/SchoolFilter_Setup.exe",
-                    "https://sefitrailer.github.io/SchoolFilter/dist/SchoolFilter_Setup.exe",
-                    "https://raw.githubusercontent.com/SefiTrailer/SchoolFilter/main/dist/SchoolFilter_Setup.exe"
-                };
+                    return false;
+                }
 
                 LockDataDirectoryPermissions();
                 string securePayloadPath = Path.Combine(DataDir, "remote_update_setup.exe");
                 bool downloadedAndVerified = false;
 
-                foreach (string url in candidateUrls)
+                foreach (string url in OfficialUpdateUrls)
                 {
                     try
                     {
@@ -2827,12 +2907,16 @@ namespace SchoolFilter.Controller
                                             {
                                                 if (!IsAdministrator())
                                                 {
-                                                    // Let the SYSTEM agent perform the elevated update while we unlock SchoolFilterCtl.exe
-                                                    // and schedule a user-session restart once the update finishes.
-                                                    SpawnDelayedUserSessionRestart();
-                                                    running = false;
-                                                    try { if (listener != null) listener.Stop(); } catch {}
-                                                    return;
+                                                    // Skip restarting user session if local installation already matches cloud SHA256
+                                                    if (!IsLocalInstallationAlreadyUpToDate())
+                                                    {
+                                                        // Let the SYSTEM agent perform the elevated update while we unlock SchoolFilterCtl.exe
+                                                        // and schedule a user-session restart once the update finishes.
+                                                        SpawnDelayedUserSessionRestart();
+                                                        running = false;
+                                                        try { if (listener != null) listener.Stop(); } catch {}
+                                                        return;
+                                                    }
                                                 }
                                                 else if (ExecuteRemoteUpdate())
                                                 {

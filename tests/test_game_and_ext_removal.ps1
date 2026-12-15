@@ -233,6 +233,15 @@ $ffObj = $ffJsonStr | ConvertFrom-Json
 Assert-True ($ffObj.'*'.installation_mode -eq "blocked") "Firefox ExtensionSettings wildcard '*' is 'blocked'"
 Assert-True ($ffObj.'game-addon@example.com'.installation_mode -eq "blocked") "Firefox ExtensionSettings game addon is 'blocked'"
 
+Write-Host "`n=== 7. Testing IsInstalledBinaryMatchingHash (Skip-If-Up-To-Date) ===" -ForegroundColor Cyan
+$setupExePath = Join-Path $ProjectRoot "dist\SchoolFilter_Setup.exe"
+$setupShaPath = Join-Path $ProjectRoot "dist\SchoolFilter_Setup.exe.sha256"
+$expectedSetupSha = ((Get-Content $setupShaPath -Raw).Trim() -split '\s+')[0]
+Assert-True ([bool](Invoke-CtlMethod "IsInstalledBinaryMatchingHash" @([string]$setupExePath, [string]$expectedSetupSha))) "IsInstalledBinaryMatchingHash returns true for matching SHA256"
+Assert-True (-not [bool](Invoke-CtlMethod "IsInstalledBinaryMatchingHash" @([string]$setupExePath, "0000000000000000000000000000000000000000000000000000000000000000"))) "IsInstalledBinaryMatchingHash returns false for mismatched SHA256"
+Assert-True (-not [bool](Invoke-CtlMethod "IsInstalledBinaryMatchingHash" @([string]$setupExePath, "not-a-valid-hash"))) "IsInstalledBinaryMatchingHash returns false for invalid hash"
+Assert-True (-not [bool](Invoke-CtlMethod "IsInstalledBinaryMatchingHash" @("C:\nonexistent_sf_file.exe", [string]$expectedSetupSha))) "IsInstalledBinaryMatchingHash returns false for missing file"
+
 Write-Host "`n====================================================" -ForegroundColor Cyan
 Write-Host " Total Passed: $script:Passed | Total Failed: $script:Failed" -ForegroundColor $(if ($script:Failed -eq 0) { "Green" } else { "Red" })
 Write-Host "====================================================" -ForegroundColor Cyan
